@@ -1,0 +1,178 @@
+{
+ "trumanflow": "0.1.0",
+ "created": "2026-12-10T07:16:37+00:00",
+ "start_url": "https://quotes.toscrape.com/",
+ "logger_lines": 285,
+ "entries": 28,
+ "bodies_recovered_from_netlog": 8,
+ "completeness": {
+  "netlog_requests": 27,
+  "logger_requests": 28,
+  "logger_non_network": 1,
+  "matched": 21,
+  "netlog_only": 6,
+  "netlog_only_explained": {
+   "browser-initiated (no page origin: component updates, safe browsing, prefetch, time sync)": 6
+  },
+  "netlog_only_unexplained": [],
+  "logger_only": 7,
+  "logger_only_explained": {
+   "served from Blink memory cache (never reaches the network stack)": 7
+  },
+  "logger_only_unexplained": [],
+  "bodies_fetched": 22,
+  "bodies_recovered_from_netlog": 5,
+  "bodies_without_content_expected": 0,
+  "bodies_lost": [],
+  "added_from_netlog": [],
+  "body_errors_without_request": 0,
+  "websockets": 0,
+  "targets_attached": {
+   "page": 1,
+   "browser_ui": 1,
+   "service_worker": 3
+  },
+  "unexplained": 0
+ },
+ "downloads_not_kept": 0,
+ "schema_version": 1,
+ "tape_id": "05cc5c22e8e629fe",
+ "keep_fields": [
+  "csrf_token",
+  "username"
+ ],
+ "redact_fields": [],
+ "hash_secrets": false,
+ "redacted": {
+  "cookie": 3,
+  "field": 1
+ },
+ "values_hashed": {
+  "alg": "hmac-sha256-64",
+  "fields": 7
+ },
+ "seal": {
+  "alg": "HMAC-SHA256",
+  "v": 3,
+  "entries": [
+   [
+    "048a0d74ac2f33fd41e8e75eca0b4f6f",
+    false
+   ],
+   [
+    "06382e8fb1d9f87efb8ec639dbe6e202",
+    true
+   ],
+   [
+    "06e64e1cbedd8a05c314b8015a14d2b9",
+    false
+   ],
+   [
+    "2583518c173df8ba40b83877c625ba2d",
+    true
+   ],
+   [
+    "4cd5e6ec227b4488c0b2c99958994926",
+    true
+   ],
+   [
+    "4e229d89b39a12d6d584220a3331b747",
+    true
+   ],
+   [
+    "4e9dfb37cbc61c847b9e3f1c7cf8b1fe",
+    true
+   ],
+   [
+    "6a8a30313aaa42624fcbc6cc0ff48a43",
+    false
+   ],
+   [
+    "7087f590f8782695b491e2fa3025aff4",
+    true
+   ],
+   [
+    "7b9b851b2da95170c8d7565c561a309c",
+    false
+   ],
+   [
+    "8461fe535ef7e12be19ef8cb833de4ef",
+    false
+   ],
+   [
+    "8bc0287aa88817f39d828f50eb170bff",
+    false
+   ],
+   [
+    "8ebf88bb843a4d01d039005cf41b8106",
+    true
+   ],
+   [
+    "9bd01aaecfec9014f7f598df82004260",
+    false
+   ],
+   [
+    "9e34d977fbc07886184df3bedf77a861",
+    true
+   ],
+   [
+    "a76cc7355ba00b29ab49894fd7b659db",
+    true
+   ],
+   [
+    "b406624d4fa560789de23edd96b80d61",
+    false
+   ],
+   [
+    "b5e52e9daca78f035ead5c38536d800f",
+    false
+   ],
+   [
+    "c9c1764b22b65418be5821925c88269b",
+    false
+   ],
+   [
+    "cfacbd59ed0ef10d686bb47270f39b10",
+    false
+   ],
+   [
+    "d4395cd39b89018552fb12bdb8db098a",
+    false
+   ],
+   [
+    "d615286f56b3fe98805bfdc4467bb631",
+    true
+   ],
+   [
+    "d92049f630af431afa1d34bdb5437ddb",
+    false
+   ],
+   [
+    "eac05f6d307c04db7e38e22959b2c26d",
+    false
+   ],
+   [
+    "ec7703ed666fd35ee7a11932fcf12d37",
+    true
+   ],
+   [
+    "ecd005956a9ad27aea5f3b3be7515fa3",
+    false
+   ],
+   [
+    "f1cd7945007648b7e98f7322e8892315",
+    false
+   ],
+   [
+    "ff8bcaf6e86cf85fbb8095a5ccd46727",
+    true
+   ]
+  ],
+  "mac": "e458d301c04ae71d3901f4ed7b546b32ea8229d892d71851daa4648081e75edc"
+ },
+ "scan": {
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ }
+}

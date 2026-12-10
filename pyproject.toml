@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "trumanflow"
+dynamic = ["version"]
+description = "Freeze a website for your browser agent. Record a flow once in Chrome, then replay it offline to reproduce agent failures and regression-test runs."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Woq", email = "hello@woq.si" }]
+requires-python = ">=3.10"
+dependencies = ["websockets>=12"]
+keywords = ["agents", "browser-agents", "testing", "record-replay", "har", "cdp", "chrome-devtools-protocol", "evals"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Internet :: WWW/HTTP :: Browsers",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Testing",
+  "Topic :: Software Development :: Testing :: Mocking",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.6", "playwright>=1.40"]
+
+[project.scripts]
+trumanflow = "trumanflow.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/woqsi/trumanflow"
+Source = "https://github.com/woqsi/trumanflow"
+Issues = "https://github.com/woqsi/trumanflow/issues"
+Changelog = "https://github.com/woqsi/trumanflow/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/trumanflow/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 125
+target-version = "py310"
+extend-exclude = ["examples"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["UP006", "UP007", "UP035", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E501"]

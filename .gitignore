@@ -1,0 +1,16 @@
+# Recordings can hold secrets and personal data. Never commit a tape of a real account.
+tapes/
+*.har
+!examples/**/tape.har
+!tests/fixtures/*.har
+.raw/
+runs/
+
+.venv/
+__pycache__/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
