@@ -6,7 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
-- A headless or offline Chrome that trumanflow starts shows no info bars. Chrome for Testing's banner and the warning Chrome shows for `--no-sandbox` (which trumanflow adds on Linux CI and when running as root, as in Docker) each took about 56 px off the page. Record and replay then laid pages out at different heights. On the example tape the footer covered the login button, so a real click (the README's Playwright snippet) never landed on Linux CI. A visible Chrome on the real network (`record`, `browser --passthrough`) keeps its bars, so the person browsing still sees the `--no-sandbox` warning.
+- A headless Chrome that trumanflow starts, and a replay Chrome without `--passthrough`, show no info bars. Chrome for Testing's banner and the warning Chrome shows for `--no-sandbox` (which trumanflow adds on Linux CI and when running as root, as in Docker) each took about 56 px off the page. Record and replay then laid pages out at different heights. On the example tape the footer covered the login button, so a real click (the README's Playwright snippet) never landed on Linux CI. A visible `trumanflow record` keeps its bars, so the person recording still sees the `--no-sandbox` warning. A visible `browser --passthrough` is unchanged from 0.1.0.
 - The Linux CI job runs the whole test suite again. 0.1.0 skipped five tests there: the two Playwright ones above, a viewport test, and two redaction tests whose scripted recording left a page before it had finished loading.
 
 ## [0.1.0] - 2026-12-11
