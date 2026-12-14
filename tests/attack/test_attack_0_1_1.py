@@ -224,9 +224,10 @@ def _launch_args(monkeypatch, tmp_path, run):
     return seen
 
 
-@pytest.mark.xfail(strict=False, reason="F3 (#121): --passthrough keeps --test-type, which hides the --no-sandbox warning")
+@pytest.mark.xfail(strict=False, reason="F3 (#121), accepted: a visible --passthrough keeps --test-type, which hides the --no-sandbox warning, "
+                   "as in 0.1.0; the 0.1.1 CHANGELOG says so")
 def test_011_08_a_visible_online_chrome_shows_the_sandbox_warning(monkeypatch, tmp_path):
-    """[logged, but the 0.1.1 CHANGELOG claims it] The decision on #121: a visible Chrome on the real network keeps its
+    """[logged; accepted for 0.1.1, CHANGELOG corrected] The decision on #121: a visible Chrome on the real network keeps its
     bars, so a person browsing without the sandbox sees the warning. `browser --passthrough` (headed) launches with
     `--test-type`, which hides that very warning (Linux, CfT 158.0.8127.107 under Xvfb: 548 px with both bars, 605 with
     --test-type; on stable Chrome no bar is left at all). Headed `record` is right: no --test-type, no --disable-infobars."""
