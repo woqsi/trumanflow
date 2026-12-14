@@ -105,7 +105,7 @@ def name_parts(name: str) -> tuple[str, ...]:
 # nesting separators frameworks write: dots, brackets, JSF `:`, ASP.NET `$`, Django `__`, PHP-ish `->`
 _NAME_SPLIT = re.compile(r"(?:->|__|[.\[\]:$])+")
 _WIDE = str.maketrans({"\uff3b": "[", "\uff3d": "]", "\uff0e": ".", "\u3002": "."})
-# How a nested name inherits from its parent (r14 Fable, second pass). A last part directly under a credential-
+# How a nested name inherits from its parent (r14 review, second pass). A last part directly under a credential-
 # headed parent is a credential (`secret[key]`, `session.id`, `card[number]`, `reg[plainPassword][first]`,
 # Salesforce `Password__c`) unless it only describes the credential (`META_LEAVES`: `otp.channel`, `auth.provider`,
 # `session.ttl`, `pin.lat`). A parent whose last word is what it is about (`NOT_HEADS`: `password_reset`,
@@ -134,7 +134,7 @@ VALUE_LEAVES = frozenset({"new", "old", "current", "confirm", "confirmation", "c
 WRAPPERS = frozenset({"attributes", "attrs", "data", "value", "values", "props", "properties", "params", "payload",
                       "body", "input", "inputs", "fields", "item", "items", "details", "info", "object", "obj"})
 # two-word credential names a framework may split as nesting (`api.key`, `api__key`): read joined
-# as word pairs, so only the real split counts: `user`+`code`, never `use`+`rcode` (Fable F)
+# as word pairs, so only the real split counts: `user`+`code`, never `use`+`rcode` (Review F)
 COMPOUND_PAIRS = frozenset({("api", "key"), ("private", "key"), ("access", "key"), ("secret", "key"),
                             ("card", "number"), ("device", "code"), ("user", "code"), ("client", "secret"),
                             ("refresh", "token"), ("access", "token"), ("id", "token"), ("pass", "word"),
@@ -167,7 +167,7 @@ DESCRIPTIVE_TAILS = (META_LEAVES | frozenset({
     "label", "policy", "policies", "strength", "rule", "rules", "settings", "setting", "config", "visible", "valid",
     "level", "page", "field", "fields", "button", "modal", "dialog", "screen", "at",
     "in", "on", "placeholder", "tooltip", "help", "count", "counts", "usage"})) - {"email", "phone", "username"} \
-    - {"url", "uri", "link", "links", "endpoint"}  # `otpauth_url`, `password_reset_url` carry the secret (Fable)
+    - {"url", "uri", "link", "links", "endpoint"}  # `otpauth_url`, `password_reset_url` carry the secret (Review)
 
 
 def describes_secret(name: str) -> bool:
@@ -244,7 +244,7 @@ def spelling_key(name: str) -> tuple | None:
         s = u
     if '["' in s or "[]" in s or ".." in s:
         return None
-    # dots and brackets only: `a:b`, `a__b` or `a$b` may be a flat key of its own, so it's never reached (Fable I)
+    # dots and brackets only: `a:b`, `a__b` or `a$b` may be a flat key of its own, so it's never reached (Review I)
     parts = tuple(p for p in re.split(r"[.\[\]]+", s) if p)
     return parts if len(parts) > 1 else None
 
@@ -275,7 +275,7 @@ def _unjson(s: str) -> str:
 
 def field_name(path: str) -> str:
     """A path without array indices, for comparing field names: `items[3].sku` -> `items[].sku`. A literal key
-    (`["quantity[1]"]`) is a name, so its digits stay (QA r7 Codex 6)."""
+    (`["quantity[1]"]`) is a name, so its digits stay (QA r7 lead 6)."""
     return re.sub(r'\["(?:[^"\\]|\\.)*"\]|\[\d+\]', lambda m: m.group(0) if m.group(0).startswith('["') else "[]", path)
 
 
@@ -295,7 +295,7 @@ def generated_by_name(path: str, ignore: set[str] | frozenset = frozenset(), kin
     with a random-looking `value` (A1.3c)."""
     if kind == "query" and repeats:
         # a repeated parameter (`?ts=1&ts=2`) is stored as ts, ts[1]: its name is still ts (QA r9 G4). Only when it
-        # repeats in that URL: a literal `time[1]` (a PHP-style array) keeps its own name (Fable diff review)
+        # repeats in that URL: a literal `time[1]` (a PHP-style array) keeps its own name (diff review)
         m = re.fullmatch(r"(.+)\[(\d+)\]", path)
         if m and path in repeats:
             path = m.group(1)
@@ -321,14 +321,14 @@ def typed_secret_name(name: str) -> bool:
     """A field that holds a typed secret (a password, PIN, OTP, CVV), read by its head: its last word is a secret word
     (`password`, `user_password`, `password1`, `new_password2`, `txtPassword`), or a value word right after one
     (`password_confirmation`, `otp_code`, `passwordNew`). A name that only mentions one (`otp_required_for_login`,
-    `pin_to_top`, `password_reset_user_id`, `passwordResetEmail`, `password_policy`) isn't (Fable, r15). An address's
+    `pin_to_top`, `password_reset_user_id`, `passwordResetEmail`, `password_policy`) isn't (Review, r15). An address's
     `pin_code` is India's postal code, not a PIN."""
     w = name_words(name)
     words = [x.rstrip("0123456789") for x in w if not x.isdigit()]  # `cvv2`, `password1`
     if not words:
         return False
 
-    def secret(x):  # `password`, `newpassword`, `passwordconfirm`, `passwd`; not `passwordless` (Fable: AC 30)
+    def secret(x):  # `password`, `newpassword`, `passwordconfirm`, `passwd`; not `passwordless` (Review: AC 30)
         return x in SECRET_FIELDS or (("password" in x or "passwd" in x) and not x.endswith("less"))
     if words[0] in _ACTION_WORDS and len(words) > 1:  # `send_otp`, `require_pin`, `forgot_password` (QA r15_32)
         return False
@@ -403,7 +403,7 @@ def generated_shape(v: str, when: float | None, any_shape: bool = True, name: st
     v = v.strip()
     n = _squash(last_name(name)) if name is not None else None
     if "@" in v and re.fullmatch(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}", v):
-        return False  # an email address is a person's value, never a client-made one (r13 Fable)
+        return False  # an email address is a person's value, never a client-made one (r13 review)
     if UUID_RE.fullmatch(v):
         return any_shape or n in CLIENT_ID_NAMES
     if UNIX_RE.fullmatch(v):
@@ -449,7 +449,7 @@ def _pairs_to_paths(pairs) -> dict:
 
 def _pairs_layout(pairs) -> tuple[dict, dict, dict]:
     """(path -> value, path -> the raw name it came from, raw name -> its paths in order, for repeated names). The
-    origin is what tells a repeat's `tag[1]` from a literal `tag%5B1%5D` between two URLs (r11 Fable 3a)."""
+    origin is what tells a repeat's `tag[1]` from a literal `tag%5B1%5D` between two URLs (r11 review 3a)."""
     out: dict = {}
     origin: dict = {}
     groups: dict = {}
@@ -499,7 +499,7 @@ def norm_path(path: str) -> str:
 def ignored(path: str, ignore, repeats: frozenset = frozenset(), origins: dict | None = None) -> bool:
     """--ignore-param / --ignore-field: the name, its field name (`items[]`), the raw name it came from
     (`origins`: a repeat's `tag[1]` is `tag`, an encoded `["a[1]"]` is `a[1]`), or for a repeat's path the
-    parameter it repeats (r11 Fable: `--ignore-param tag` covers every `tag`)."""
+    parameter it repeats (r11 review: `--ignore-param tag` covers every `tag`)."""
     if path in ignore or field_name(path) in ignore:
         return True
     if origins and origins.get(path) in ignore:
@@ -513,7 +513,7 @@ def ignored(path: str, ignore, repeats: frozenset = frozenset(), origins: dict |
 def repeated_names(url: str) -> frozenset:
     """The paths a repeated query parameter's second and later values are stored under (`?ts=1&ts=2` -> {"ts[1]"}),
     whatever its base path (a literal `a[1]` repeated is `["a[1]"][1]`): only these are read by their parameter's
-    name. A literal `ts[9]` beside them is a key of its own (N6, r11 Fable 3c)."""
+    name. A literal `ts[9]` beside them is a key of its own (N6, r11 review 3c)."""
     return frozenset(p for paths in query_layout(url)[2].values() for p in paths[1:])
 
 
@@ -546,7 +546,7 @@ def query_layout(url: str) -> tuple[dict, dict, dict]:
         if k in ("variables", "extensions") and v.strip().startswith("{"):
             try:
                 sub: dict = {}
-                _flatten(json.loads(v, parse_float=Decimal), k, sub)  # exact decimals here too (Codex 5)
+                _flatten(json.loads(v, parse_float=Decimal), k, sub)  # exact decimals here too (lead 5)
                 out.update(sub)
                 origin.update({p: k for p in sub})
                 continue
@@ -555,7 +555,7 @@ def query_layout(url: str) -> tuple[dict, dict, dict]:
         plain[k] = v
     for k, v in plain.items():
         p = k
-        while p in out:  # a literal `variables.id` beside GraphQL variables is its own path, not theirs (r11 Fable)
+        while p in out:  # a literal `variables.id` beside GraphQL variables is its own path, not theirs (r11 review)
             p = "[" + json.dumps(p, ensure_ascii=False) + "]"
         out[p] = v
         origin[p] = flat_origin[k]
@@ -639,14 +639,14 @@ def effective_method(method: str | None, headers) -> str:
     if m != "POST" or not headers:
         return m
     items = headers.items() if isinstance(headers, dict) else ((h.get("name", ""), h.get("value", "")) for h in headers)
-    for k, v in items:  # only to another write: an override to GET or OPTIONS can't make a POST a read (Fable)
+    for k, v in items:  # only to another write: an override to GET or OPTIONS can't make a POST a read (Review)
         if str(k).lower() in METHOD_OVERRIDE_HEADERS and str(v).strip().upper() in ("PUT", "PATCH", "DELETE"):
             return str(v).strip().upper()
     return m
 
 
 def body_file_values(text: str | None, mime: str = "") -> dict:
-    """Multipart file parts: name -> contents (each name's parts joined), compared as written (Fable: a changed file
+    """Multipart file parts: name -> contents (each name's parts joined), compared as written (Review: a changed file
     or a field swapped for a file was a silent pass)."""
     if not text or not is_multipart(text, mime):
         return {}
@@ -726,7 +726,7 @@ def new_key() -> bytes:
 def default_key_path(tape_id: str) -> str:
     # TRUMANFLOW_KEY_DIR is test-only (keeps test keys out of the real home directory); not in the README.
     if not isinstance(tape_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", tape_id):
-        raise ValueError(f"tape_id {tape_id!r} isn't a tape id (letters, digits, - and _ only)")  # no `../` (Fable)
+        raise ValueError(f"tape_id {tape_id!r} isn't a tape id (letters, digits, - and _ only)")  # no `../` (Review)
     d = os.environ.get("TRUMANFLOW_KEY_DIR") or os.path.join(os.path.expanduser("~"), ".trumanflow", "keys")
     return os.path.join(d, f"{tape_id}.key")
 
@@ -773,7 +773,7 @@ def key_candidates(tape_id: str | None, key_file: str | None = None) -> tuple[li
             except ValueError:
                 if not out:  # the only key there is: an input error naming the file
                     raise
-                why = f"{p} isn't a key file"  # skipped: another key may be the tape's (r11 Fable)
+                why = f"{p} isn't a key file"  # skipped: another key may be the tape's (r11 review)
         elif not out:
             why = f"no key at {p}, no --key-file and no TRUMANFLOW_KEY"
     elif not out:
@@ -830,7 +830,7 @@ _SEAL_HEADERS = ("purpose", "sec-purpose", "x-purpose", "x-moz", "content-type")
 
 def inside(base_dir: str, rel) -> str | None:
     """The path of an attachment named in a HAR, only if it's inside the HAR's own folder: an absolute path or `../`
-    is refused, so a tape can't serve or pull in any other file on the machine (Fable review, 9 Dec)."""
+    is refused, so a tape can't serve or pull in any other file on the machine (review, 9 Dec)."""
     if not isinstance(rel, str) or not rel or os.path.isabs(rel):
         return None
     base = os.path.realpath(base_dir)
@@ -840,7 +840,7 @@ def inside(base_dir: str, rel) -> str | None:
 
 def _canon_numbers(o):
     """Numbers as their exact value, so `5` and `5.0` (what jq writes when trimming a tape) seal the same. Strings
-    are tagged too, so no string can stand for a number (`"n:100.5"` isn't 100.5: Fable diff review S3)."""
+    are tagged too, so no string can stand for a number (`"n:100.5"` isn't 100.5: diff review S3)."""
     if isinstance(o, bool) or o is None:
         return o
     if isinstance(o, (int, float, Decimal)):
@@ -865,7 +865,7 @@ def _sealable(o, top: bool = False, ours: bool = False):
     """A copy of an entry without the allowlisted fields (A7.5): the response body (text, encoding, size,
     compression), body and transfer sizes, WebSocket message data, and the HAR's own `comment` fields. Inside a
     `_`-prefixed field (trumanflow's marks, keyed by parameter name) a key named `comment` is data and sealed
-    (Fable diff review S1)."""
+    (diff review S1)."""
     if isinstance(o, dict):
         out = {}
         for k, v in o.items():
@@ -1012,7 +1012,7 @@ def has_tape_metadata(har: dict) -> bool:
     trumanflow, like one saved from DevTools, is a plain unsealed HAR."""
     log = har.get("log") or {}
     # any key trumanflow writes (`_tf...`, `_trumanflow...`), on the log or an entry, is a trace: a stripped tape
-    # that keeps `_tfFrom` or `_tfBackground` still needs its seal (Grok lead, 9 Dec)
+    # that keeps `_tfFrom` or `_tfBackground` still needs its seal (lead, 9 Dec)
     if any(isinstance(k, str) and k.startswith(("_tf", "_trumanflow")) for k in log):
         return True
     if any(isinstance(e, dict) and any(isinstance(k, str) and k.startswith(("_tf", "_trumanflow")) for k in e)
@@ -1023,7 +1023,7 @@ def has_tape_metadata(har: dict) -> bool:
 
 def strip_sealed(har: dict):
     """A broken seal: drop everything trumanflow wrote onto the entries, the step classification (`_tfFrom`,
-    `_tfBackground`) included, so an edited mark can't make a step background either (Grok lead, 9 Dec)."""
+    `_tfBackground`) included, so an edited mark can't make a step background either (lead, 9 Dec)."""
     for e in har["log"]["entries"]:
         for k in [k for k in e if k.startswith("_tf")]:
             e.pop(k, None)
@@ -1110,8 +1110,8 @@ def annotate(har: dict, key: bytes | None = None, hash_secrets: bool = False,
         if vol:
             e["_tfVolatile"] = vol
         if has_duplicate_keys((e.get("request", {}).get("postData") or {}).get("text")):
-            e["_tfDupKeys"] = True  # the recorded body sent a key twice; redaction writes it once (Fable)
-        if hashes:  # merged by kind: a clear value beside a hidden one never drops the hidden one's hash (r11 Fable)
+            e["_tfDupKeys"] = True  # the recorded body sent a key twice; redaction writes it once (Review)
+        if hashes:  # merged by kind: a clear value beside a hidden one never drops the hidden one's hash (r11 review)
             tv = e.setdefault("_tfValues", {})
             for kind, d in hashes.items():
                 tv.setdefault(kind, {}).update(d)

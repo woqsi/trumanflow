@@ -34,7 +34,7 @@ _LOW = re.compile(r"\\u([dD][c-fC-F][0-9a-fA-F]{2})")
 _ESC = {"/": "/", '"': '"', "'": "'", "\\": "\\", "n": "\n", "r": "\r", "t": "\t", "b": "\b", "f": "\f"}
 # For secret shapes only (`Layers.shape`): a control character is NUL, neither whitespace nor a word character, so
 # `basic\nfunctionality` isn't a Basic auth header and `123\n456\n7890` isn't a phone number; a tab stays a space
-# (`Bearer\t<token>` is one). Known values are matched against the true decoded text (Fable diff review R3, #1-2).
+# (`Bearer\t<token>` is one). Known values are matched against the true decoded text (diff review R3, #1-2).
 SHAPE_MAP = {c: 0 for c in range(32)} | {0x7F: 0}
 BEARER_MAP = SHAPE_MAP | {0x09: 0x20}  # only `Bearer<TAB>token` reads a tab as a space: TSV numbers aren't phones
 
@@ -87,7 +87,7 @@ def _utf8(run: str, start: int):
 
 def decode_once(text: str):
     """One layer: (decoded text, segments, changed). Segments are four parallel arrays (compact: a 20 MB body of
-    escapes is one segment, not millions of tuples; Fable review of the round-10 fixes): dec_start, src_start, width
+    escapes is one segment, not millions of tuples; review of the round-10 fixes): dec_start, src_start, width
     (each decoded character is `width` source characters from src_start on; 1 for plain text), and whole (for a
     character run whose source can't be split, e.g. an entity decoding to two characters: every character maps to
     the whole source span of that length; width 0)."""
@@ -192,7 +192,7 @@ class Layers:
 
     def shape(self, k: int, tab_space: bool = False) -> str:
         """Layer k's text for secret-shape regexes: control characters as NUL (same length). tab_space: a tab as a
-        space, for the Bearer/Basic shape only (Fable third pass #8)."""
+        space, for the Bearer/Basic shape only (third review pass #8)."""
         if (k, tab_space) not in self._shapes:
             self._shapes[(k, tab_space)] = self.texts[k].translate(BEARER_MAP if tab_space else SHAPE_MAP)
         return self._shapes[(k, tab_space)]
@@ -250,7 +250,7 @@ def apply(text: str, spans) -> tuple[str, int]:
     shape. A shape that fully contains known values replaces them (a card number holding a known PIN is one card); a
     shape that only partly overlaps one is dropped, and a known value wins. A replacement may be a callable, called
     only for a span that's kept. Returns (text, spans dropped by a partial overlap): the caller runs again so a
-    dropped value is found in what's left (Fable diff review R2, #4)."""
+    dropped value is found in what's left (diff review R2, #4)."""
     from bisect import bisect_left
     known, d1 = _greedy([sp for sp in spans if (sp[3] if len(sp) > 3 else 0) == 0])
     shapes, d2 = _greedy([sp for sp in spans if (sp[3] if len(sp) > 3 else 0) != 0])

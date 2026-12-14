@@ -1,4 +1,4 @@
-"""QA round 10, Codex leads N5-N14 (woqsi/ops#57; rulings on #55 for N5, N9, N14). No Chrome."""
+"""QA round 10, leads N5-N14 (woqsi/ops#57; rulings on #55 for N5, N9, N14). No Chrome."""
 
 import copy
 import json
@@ -153,7 +153,7 @@ def test_n14_key_file_still_wins_over_the_environment(tmp_path, monkeypatch):
     assert meta["_key_path"] == str(tmp_path / "k") and os.path.exists(tmp_path / "k")
 
 
-# ---- Fable review of the N4-N14 fixes (dfe3fcd..9b9f937) ---------------------------------------------------------------
+# ---- Review of the N4-N14 fixes (dfe3fcd..9b9f937) ---------------------------------------------------------------
 def test_f6_1_a_partly_hidden_path_segment_is_listed_as_skipped_not_silently_matched():
     h, _ = redact_har(har(get(f"{B}/a", 0), xhr("/v1/4111111111111111.json", 3)))
     t = Tape(h, ".")

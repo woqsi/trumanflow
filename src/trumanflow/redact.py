@@ -110,7 +110,7 @@ def _words(name: str) -> list[str]:
 
 def _two_words(name: str, pairs) -> bool:
     """A two-word name in any spelling, by its words: `access-key`, `Access Key`, `pass_word`, `e-mail`, full-width
-    `ａｐｉｋｅｙ`). Only the real split counts: `use_rcode` and `ui_banner` aren't (r14_42, Fable F)."""
+    `ａｐｉｋｅｙ`). Only the real split counts: `use_rcode` and `ui_banner` aren't (r14_42, review F)."""
     w = name_words(name)
     return any(p in pairs for p in zip(w, w[1:])) or any(x in {a + b for a, b in pairs} for x in w)
 
@@ -149,7 +149,7 @@ def _secret_key_part(name: str) -> bool:
     name = _denoise(unicodedata.normalize("NFKC", name))
     if _two_words(name, COMPOUND_PAIRS):  # `Access Key`, `card-number`, `pass_word` (r14_42)
         return True
-    if set(name_words(name)) & _CARD_CODE_WORDS:  # `{"csc": …}`, `cvd`, `ccv` (Fable, r15)
+    if set(name_words(name)) & _CARD_CODE_WORDS:  # `{"csc": …}`, `cvd`, `ccv` (Review, r15)
         return True
     return bool(SECRET_KEY_RE.search(name)) or any(f in name.lower() for f in FOREIGN_SECRET_NAMES) or \
         any(w in ("auth", "authorization") for w in _words(name.replace("-", "_")))
@@ -186,13 +186,13 @@ KEY_PART_RES = [
     re.compile(r"(?<![A-Za-z0-9+.-])[A-Za-z0-9+.-]+://[^:/\s@\"']+:([^@/\s\"']{4,})@"),
 ]
 BEARER_RE = re.compile(r"(?i)\b(bearer|basic)\s+([A-Za-z0-9._~+/=-]{12,})")
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}\b")  # bounded: linear (Fable R5)
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}\b")  # bounded: linear (Review R5)
 _EMAIL_LOCAL = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._%+-")
 
 
 def email_spans(text: str):
     """EMAIL_RE's matches, each widened left over the whole local part as the unbounded pattern would take it, so a
-    long one (VERP, unsubscribe addresses) is hidden whole while the search stays linear (Fable diff review #5)."""
+    long one (VERP, unsubscribe addresses) is hidden whole while the search stays linear (diff review #5)."""
     text = text.translate(_DOTS)  # same length: spans still fit the caller's text
     prev = pos = 0
     while True:
@@ -205,7 +205,7 @@ def email_spans(text: str):
         at = text.index("@", m.start())
         while a < at and not (text[a].isalnum() or text[a] == "_"):
             a += 1  # the old pattern started at a word boundary: not on a leading dot or %
-        if a < at:  # no word character before @ (`-@angular.core`): not an address (Fable third pass #7)
+        if a < at:  # no word character before @ (`-@angular.core`): not an address (third review pass #7)
             prev = pos = m.end()
             yield a, m.end()
         else:  # search again just past this @, so `-@jane.doe@corp.io` still finds the address (fourth pass #2)
@@ -227,15 +227,15 @@ BINARY_MIME = ("font", "image/", "audio/", "video/", "wasm", "octet-stream", "pd
 # JS and inline-config literals: apiKey: "…", "token": '…', localStorage.setItem('session_jwt', '…')
 # the name starts at a word start: tried inside a long word it made collection quadratic (QA r10_38: 0.9 MB, >300 s)
 # the name is taken from the start of its whole run (linear), then read from its first letter, as before:
-# `2fa_secret` is fa_secret, `--csrf-token` is csrf-token (Fable third pass #1)
+# `2fa_secret` is fa_secret, `--csrf-token` is csrf-token (third review pass #1)
 JS_LITERAL_RE = re.compile(r"""["']?(?<![\w$-])([\w$-]+)["']?\s*[:=]\s*(["'])([^"'\\\n]{4,300})\2""")
-_NAME_START = re.compile(r"[^\W\d]|\$")  # any letter, so `пароль:` and `"密码":` are names too (Fable)
-# Inline assets (`data:image/svg+xml,...`) hold path numbers, not user data: no secret shapes inside them (Fable)
+_NAME_START = re.compile(r"[^\W\d]|\$")  # any letter, so `пароль:` and `"密码":` are names too (Review)
+# Inline assets (`data:image/svg+xml,...`) hold path numbers, not user data: no secret shapes inside them (Review)
 # a quoted one runs to its quote (SVG inside holds spaces); an unquoted one to whitespace or a bracket
 # Only images and fonts: `data:text/csv,...` and `data:application/json,...` export links hold the user's records,
 # and are redacted like any text (QA r11_01)
 # a quoted one runs to its own closing quote, and only if that quote is there (an unclosed `'data:image/` in prose
-# isn't an asset: r11 Fable); an unquoted one to whitespace or a bracket
+# isn't an asset: r11 review); an unquoted one to whitespace or a bracket
 _DATA_URI = re.compile(
     r"(?<=\")data:image/svg\+xml[^,\"]*,\s*(?:<|%3C)[^\"]*(?=\")"      # a quoted SVG, to its own closing quote
     r"|(?<=')data:image/svg\+xml[^,']*,\s*(?:<|%3C)[^']*(?=')"
@@ -251,7 +251,7 @@ def _inside(ranges, a: int, b: int) -> bool:
     from bisect import bisect_right
     j = bisect_right(ranges, (a, float("inf"))) - 1
     return j >= 0 and ranges[j][0] <= a and b <= ranges[j][1]
-# Dots IDNA reads as `.`: `jane@example.com。attacker.io` is at attacker.io, not example.com (Fable)
+# Dots IDNA reads as `.`: `jane@example.com。attacker.io` is at attacker.io, not example.com (Review)
 _DOTS = str.maketrans({"\u3002": ".", "\uff0e": ".", "\uff61": "."})
 SET_ITEM_RE = re.compile(r"""setItem\(\s*["']([^"']+)["']\s*,\s*(["'])([^"'\\\n]{4,300})\2""")
 TAG_RE = re.compile(r"<[A-Za-z][^<>]*>")
@@ -303,7 +303,7 @@ def harmless(value: str) -> bool:
 def _values_re(values) -> str:
     """Known values as one pattern, longest first. Digit-only secrets go in one group that matches only a whole
     number, so an OTP `472913` doesn't rewrite the order number `14729135` (r15); one shared boundary for the
-    group keeps it fast with many of them (Fable)."""
+    group keeps it fast with many of them (Review)."""
     vals = sorted(values, key=len, reverse=True)
     words = [re.escape(v) for v in vals if not v.isdigit()]
     digits = [v for v in vals if v.isdigit()]
@@ -334,7 +334,7 @@ def _num_key(v: str) -> str | None:
 
 
 LINK_WINDOW = 2048  # how far after `name=` a hidden URL value is decoded
-MAX_URL_DEPTH = 5  # URLs carried in URLs, followed this deep (Fable review bug 10: 2 wasn't enough)
+MAX_URL_DEPTH = 5  # URLs carried in URLs, followed this deep (review bug 10: 2 wasn't enough)
 
 
 _PERSONAL_KINDS = frozenset({"email", "phone", "card", "field"})  # placeholder kinds of personal values
@@ -351,7 +351,7 @@ _JSON_TYPE = re.compile(r"type\s*=\s*[\"']?application/(?:ld\+)?json\b", re.I)
 
 def _json_scripts(text: str):
     """The bodies of JSON script blocks (`type="application/json"`, JSON-LD), in one pass: each opening tag's `>` and
-    its `</script` are found once, and an unclosed tag ends the search (r14 Fable J: the regex was quadratic)."""
+    its `</script` are found once, and an unclosed tag ends the search (r14 review J: the regex was quadratic)."""
     pos = 0
     while (m := _SCRIPT_OPEN.search(text, pos)) is not None:
         gt = text.find(">", m.end())
@@ -385,7 +385,7 @@ _BRACKET_ASSIGN = re.compile(
     r"\s*\[\s*['\"]([\w$-]{1,60})['\"]\s*\]\s*=\s*(['\"])([^'\"\\\n]{4,300})\3")
 def _chain_before(text: str, start: int) -> list[str]:
     """The dotted or bracketed chain right before `start` (`form.password.` or `state['password'][`), read backward
-    by hand within 200 characters: linear, where a `$`-anchored regex search was quadratic (r14 Fable J)."""
+    by hand within 200 characters: linear, where a `$`-anchored regex search was quadratic (r14 review J)."""
     lo, i, out = max(0, start - 200), start, []
     if i > lo and text[i - 1] in "'\"":  # inside a bracket: `['new']` starts just before the name
         i -= 1
@@ -492,7 +492,7 @@ def _field_names(names) -> set[str]:
     out = set()
     for n in names:
         out.add(n)
-        # `user[notes]` on the command line becomes `user["notes"]`; a form's wire name is `user[notes]` (r13 Fable)
+        # `user[notes]` on the command line becomes `user["notes"]`; a form's wire name is `user[notes]` (r13 review)
         out.add(re.sub(r'\["((?:[^"\\]|\\.)*)"\]', lambda m: "[" + json.loads('"' + m.group(1) + '"') + "]", n))
         k = last_key(n) if n.startswith("[") else None
         if k is None and re.fullmatch(r"\[[^\]\[\"]*\]", n):
@@ -538,7 +538,7 @@ class Redactor:
         self.secrets: dict[str, str] = {}  # value -> placeholder (secret class: replaced everywhere)
         # 3-digit codes (a card's CVC) found under a credential name: replaced where a field of a credential name
         # holds them and in an HTML page's text, never as a bare number in CSS, scripts or other JSON numbers, where
-        # `000`, `100` or `400` are colours, sizes and counts (Fable, r15)
+        # `000`, `100` or `400` are colours, sizes and counts (Review, r15)
         self.tiny: dict[str, str] = {}
         self.kept_values: set[str] = set()  # values of --keep-field fields: kept everywhere
         # QA r4 item 3: personal-named query values hidden in a request's own URL, one placeholder each, so the
@@ -553,7 +553,7 @@ class Redactor:
     def _new(self, kind: str) -> str:
         self.counts[kind] = self.counts.get(kind, 0) + 1
         # on a tape redacted before, new placeholders come after the ones already there: a value hidden now never
-        # shares a placeholder with another one hidden then (QA r7 Codex 1)
+        # shares a placeholder with another one hidden then (QA r7 lead 1)
         p = f"tfredacted-{kind}-{self._base.get(kind, 0) + self.counts[kind]}"
         return f"{p}@redacted.invalid" if kind == "email" else p
 
@@ -614,7 +614,7 @@ class Redactor:
 
     def _resp_secret(self, name: str) -> bool:
         """A response-side name (JSON key, JS property, HTML attribute) whose value is secret: a credential name, or a
-        --redact-field name (hidden everywhere, README; r14 Fable H)."""
+        --redact-field name (hidden everywhere, README; r14 review H)."""
         return secret_key_name(name) or self.user_redacted(name)
 
     def _hint_re(self):
@@ -669,7 +669,7 @@ class Redactor:
                     (f"{path}.{k}" if path else k)
                 # everything under a pure container (`credentials`, `secrets`) is secret; under any other
                 # credential name only its direct values are, by the parent rule (`nested_match`), so a
-                # `session` object's `user.name` and `theme` aren't replaced across the tape (r14 Fable B)
+                # `session` object's `user.name` and `theme` aren't replaced across the tape (r14 review B)
                 sub = under_secret or (k.lower() in ("credentials", "secrets", "secret") and
                                        not self.keep_field(child))
                 self._collect_json_names(v, child, kind, sub)
@@ -679,7 +679,7 @@ class Redactor:
         elif isinstance(obj, (str, int, float)) and not isinstance(obj, bool):
             if any(token_count_value(part, obj) for part in path.split(".")):
                 return  # prompt_tokens: 1234, max_tokens: 1024, or a count inside a "tokens" object
-            # the whole path: a dotted literal key `{"password.new": …}` is under password (r14 Fable)
+            # the whole path: a dotted literal key `{"password.new": …}` is under password (r14 review)
             hit = under_secret or (self._resp_secret(path) if kind == "token" else self.secret_field(path))
             if hit and not self.keep_field(path):
                 self.collect(str(obj), kind, named=True)
@@ -756,11 +756,11 @@ class Redactor:
 
     def _collect_url_deep(self, url: str, depth: int = 0):
         """A URL and any URL or path carried in its query or fragment (`/login?next=/reset/<token>`, `#/reset/<t>`), by
-        the same rules: a start URL's nested destination is redacted in trumanflow.json too (QA r8 Codex 11)."""
+        the same rules: a start URL's nested destination is redacted in trumanflow.json too (QA r8 lead 11)."""
         try:
             parts = urlsplit(url)
             self._collect_url({}, url)
-        except ValueError:  # `http://[::1/...` isn't a URL Python can split: read it without the brackets (Fable G6)
+        except ValueError:  # `http://[::1/...` isn't a URL Python can split: read it without the brackets (Review G6)
             fixed = url.replace("[", "").replace("]", "")
             if fixed != url:
                 self._collect_url_deep(fixed, depth)
@@ -846,13 +846,13 @@ class Redactor:
                 pos = m.start(3)
                 continue
             # with the names it's under: a dotted or bracketed chain before it (`form.password.new=`,
-            # `state['password']['new']=`) and the objects it sits in (`{password: {new: '…'}}`) (r14 Fable)
+            # `state['password']['new']=`) and the objects it sits in (`{password: {new: '…'}}`) (r14 review)
             leaf = m.group(1)[s.start():]
             if self._resp_secret(leaf) or (hints.near(m.end(1)) and  # a stem in the name too: `{api: {key: …}}`
                                            self._resp_secret(_enclosing_path(text, m.start(1), leaf))):
                 self.collect(m.group(3), "token")
             pos = m.end()
-        for m in _BRACKET_ASSIGN.finditer(text):  # state['password']['new'] = '…' (r14 Fable)
+        for m in _BRACKET_ASSIGN.finditer(text):  # state['password']['new'] = '…' (r14 review)
             chain = re.sub(r"""\[\s*['"]([^'"\]]*)['"]\s*\]""", r".\1", m.group(1))  # `state['api']`
             if self._resp_secret(f"{chain}.{m.group(2)}"):
                 self.collect(m.group(4), "token")
@@ -876,7 +876,7 @@ class Redactor:
                     self.collect(html.unescape(m.group(2).strip()), "token")
         if "html" in mime or text.lstrip().startswith("<"):
             # JSON inside the page: a JSON script block (Next.js `__NEXT_DATA__`, JSON-LD) or a data- attribute
-            # holding JSON is read as JSON, nested names and all (r14 Fable)
+            # holding JSON is read as JSON, nested names and all (r14 review)
             for body in _json_scripts(text):
                 self._collect_embedded_json(body)
             # A3.2: an OAuth form_post page carries `code` next to `state` in sibling hidden inputs of one form
@@ -977,7 +977,7 @@ class Redactor:
         self._lay_tokens = {v: p for v, p in self._lay_vals.items() if token_like(v)}
         # A spaced value written form-encoded (`saved=blue+sky`), on the raw text and on decoded layers (N12): only as
         # a whole form value, after `=` and up to `&`, a quote or whitespace, so `a+b+c` in code or `blue+skyline`
-        # is left alone (Fable review of N12)
+        # is left alone (review of N12)
         plus = {v.replace(" ", "+"): allv[v] for v in vals if " " in v}
 
         def form_values(d):
@@ -1053,7 +1053,7 @@ class Redactor:
             if personal and k == 1 and self._short is not None:
                 for m in self._short.finditer(t):
                     add(k, m.start(1), m.end(1), self._all[m.group(1)])
-            if personal and self._num_secrets:  # not in scripts: `n%20472913` there is code (Fable R3)
+            if personal and self._num_secrets:  # not in scripts: `n%20472913` there is code (Review R3)
                 for m in _NUMBER_RE.finditer(t):
                     ph = self._num_secrets.get(_num_key(m.group(0)) or "")
                     if ph:
@@ -1140,7 +1140,7 @@ class Redactor:
         for r in KEY_PART_RES:
             text = r.sub(lambda m: m.group(0).replace(m.group(1), self.ph(m.group(1), "key")), text)
         text = BEARER_RE.sub(lambda m: f"{m.group(1)} {self.ph(m.group(2), 'auth')}", text)
-        if "@" in text:  # one pass, left to right: linear, and numbered in reading order (Fable third pass #5, #6)
+        if "@" in text:  # one pass, left to right: linear, and numbered in reading order (third review pass #5, #6)
             out, pos = [], 0
             for a, b in email_spans(text):
                 if not safe_email(text[a:b]):
@@ -1512,7 +1512,7 @@ class Redactor:
             done = (e.get("_tfValues") or {}).get("path") or {}
             if len(new) != len(old):
                 # a hidden value that held a `/` joined segments: each rewritten segment's original is rebuilt from
-                # its placeholders' values, so a fresh tape isn't read as edited (r13 Fable)
+                # its placeholders' values, so a fresh tape isn't read as edited (r13 review)
                 for i, n in enumerate(new):
                     if str(i) in done or not PLACEHOLDER_RE.search(n):
                         continue

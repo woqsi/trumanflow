@@ -304,11 +304,11 @@ def test_r9_120_a_malformed_seal_is_a_broken_seal(tmp_path, how):
     assert r.rc == 2 and not traceback_in(r.stdout + r.stderr), f"{how}: exit {r.rc}\n{r.explain()}"
 
 
-# ==== Codex 11 and 15, wider =================================================================================================================
+# ==== Lead 11 and 15, wider =================================================================================================================
 @needs_chrome
 @pytest.mark.parametrize("nest", ["double-nested", "in-a-fragment"])
 def test_r9_130_nested_start_url_tokens_in_more_shapes(tmp_path, nest):
-    """Codex 11's fix, wider: the reset URL nested twice (`/login?next=/sso?next=/reset/<t>`), or in the start URL's
+    """Lead 11's fix, wider: the reset URL nested twice (`/login?next=/sso?next=/reset/<t>`), or in the start URL's
     fragment (`#next=/reset/<t>`). trumanflow.json keeps no token."""
     from contract_site import ContractSite
     site = ContractSite().start()
@@ -328,7 +328,7 @@ def test_r9_130_nested_start_url_tokens_in_more_shapes(tmp_path, nest):
 
 @needs_chrome
 def test_r9_131_a_clean_close_with_several_pending_requests(tmp_path):
-    """Codex 15's fix, wider: three fetches pending when the agent closes Chrome cleanly. No replay error, no exit 3."""
+    """Lead 15's fix, wider: three fetches pending when the agent closes Chrome cleanly. No replay error, no exit 3."""
     from driver import write_tape
     es = [dict(page("/"), _index=0)] + [dict(entry(url=H + f"/api/s{i}", body="{}", mime="application/json", rtype="Fetch"), _index=i) for i in (1, 2, 3)]
     tape = write_tape(str(tmp_path / "t"), {"log": {"version": "1.2", "creator": {"name": "qa", "version": "0"}, "pages": [], "entries": es}}, H + "/")
@@ -358,10 +358,10 @@ def test_r9_141_a_plain_keep_name_doesnt_reach_a_literal_dotted_key(tmp_path):
     assert "plainKeep9Zq" in text and "literalKeep9Zq" not in text, "--keep-field b reached the literal key \"a.b\""
 
 
-# ==== Grok leads on d435db2 (a one-time read-only pass Akhil approved on 9 Dec; scratch copy of src and tests only) ===========
-# Grok's claims are leads, not findings: a lead counts once its test below fails on the build. [T] = typing or folding.
+# ==== Leads on d435db2 (a one-time read-only pass Akhil approved on 9 Dec; scratch copy of src and tests only) ===========
+# Claims are leads, not findings: a lead counts once its test below fails on the build. [T] = typing or folding.
 def test_r9_150_a_latin_letter_after_a_finished_syllable_isnt_composed_into_the_next(tmp_path):
-    """[T, recorded side] Grok 1: `김`, `김a`, `김치` (quick reads). T1's fix checks the replaced tail for finished
+    """[T, recorded side] lead 1: `김`, `김a`, `김치` (quick reads). T1's fix checks the replaced tail for finished
     text, but with k=1 the tail is only `a`, so `김a -> 김치` passes as Latin -> Hangul composition and `김`, `김a`
     become optional. A Korean IME never leaves a Latin letter in the box (the `a` key is ㅁ)."""
     vals = ["김", "김a", "김치"]
@@ -374,7 +374,7 @@ def test_r9_150_a_latin_letter_after_a_finished_syllable_isnt_composed_into_the_
 
 @pytest.mark.parametrize("trace", ["tf-from-netlog", "tf-background"])
 def test_r9_151_other_trumanflow_traces_count(tmp_path, trace):
-    """Grok 3, A7.4b ("only a HAR with no trace of trumanflow is a plain unsealed HAR"): every `_tf*` metadata and
+    """Lead 3, A7.4b ("only a HAR with no trace of trumanflow is a plain unsealed HAR"): every `_tf*` metadata and
     placeholder stripped, but `_tfFrom: netlog` or `_tfBackground: true` left on the transfer, which makes it
     background. The tape still shows trumanflow, so the seal is broken (warning, exit 2 on `any`)."""
     import re
@@ -398,7 +398,7 @@ def test_r9_151_other_trumanflow_traces_count(tmp_path, trace):
 
 
 def test_r9_152_a_repeated_cache_buster_is_generated_every_time(tmp_path):
-    """Grok 4: `/poll?ts=1&ts=2` then `/poll?ts=3&ts=4`. The second `ts` is stored as `ts[1]`, whose last name is `1`,
+    """Lead 4: `/poll?ts=1&ts=2` then `/poll?ts=3&ts=4`. The second `ts` is stored as `ts[1]`, whose last name is `1`,
     so it isn't generated: an agent polling `?ts=9&ts=8` twice is off-script and both polls are missed."""
     es = _timed([page("/a"), entry(url=H + "/poll?ts=1&ts=2", body="[]", mime="application/json", rtype="Fetch"),
                  entry(url=H + "/poll?ts=3&ts=4", body="[]", mime="application/json", rtype="Fetch")], [0, 3, 6])
@@ -410,7 +410,7 @@ def test_r9_152_a_repeated_cache_buster_is_generated_every_time(tmp_path):
 @pytest.mark.parametrize("nested", ["reset/rst916a8764edfd37af81875644936a", "%252Freset%252Frst916a8764edfd37af81875644936a"],
                          ids=["relative-path", "double-encoded"])
 def test_r9_153_run_masks_a_nested_start_url_in_other_forms(tmp_path, nested):
-    """Grok 6: a start URL whose `next` holds the reset path relatively (`reset/<t>`) or encoded twice
+    """Lead 6: a start URL whose `next` holds the reset path relatively (`reset/<t>`) or encoded twice
     (`%252Freset%252F<t>`): the nested-URL walker needs a leading `/` or `://` after one decode, so `run` prints the
     token."""
     tape, key = redact(tmp_path, _timed([page("/a")], [0]))
@@ -420,7 +420,7 @@ def test_r9_153_run_masks_a_nested_start_url_in_other_forms(tmp_path, nested):
 
 @pytest.mark.parametrize("form", ["O%5Cu0027Neil", "O%26%2339%3BNeil"], ids=["percent-encoded-js-escape", "percent-encoded-entity"])
 def test_r9_154_escapes_inside_a_percent_encoded_link(tmp_path, form):
-    """Grok 7: the escape is itself percent-encoded in a later link (`O%5Cu0027Neil`, `O%26%2339%3BNeil`). The decoder
+    """Lead 7: the escape is itself percent-encoded in a later link (`O%5Cu0027Neil`, `O%26%2339%3BNeil`). The decoder
     runs JS and HTML unescaping only before percent-decoding, so the name survives."""
     body = "<!doctype html><a href=\"/search?name=" + form + "\">x</a>"
     tape, key = redact(tmp_path, _timed([page("/people"), entry(url=H + "/search?name=O%27Neil", body=body, rtype="Document")], [0, 2]))
@@ -429,7 +429,7 @@ def test_r9_154_escapes_inside_a_percent_encoded_link(tmp_path, form):
 
 @pytest.mark.parametrize("where", ["json-unicode-escapes-in-the-request", "html-entities-in-the-echo"])
 def test_r9_155_an_otp_written_in_escapes(tmp_path, where):
-    """Grok 8: the OTP 472913 written as JSON `\\u0034\\u0037...` in a request body string, or as HTML entities
+    """Lead 8: the OTP 472913 written as JSON `\\u0034\\u0037...` in a request body string, or as HTML entities
     `&#52;&#55;...` in the page echo. Replacement looks for the plain text and for html.escape / json.dumps forms."""
     otp = "472913"
     if where.startswith("json"):
@@ -450,7 +450,7 @@ def test_r9_155_an_otp_written_in_escapes(tmp_path, where):
 
 @pytest.mark.parametrize("num", ["1e1000000", "9" * 5000], ids=["huge-exponent", "5000-digit-integer"])
 def test_r9_156_huge_numbers_in_a_request_body_redact(tmp_path, num):
-    """Grok 9 (it claims OverflowError; Python's float() gives inf, but int parsing has a 4300-digit limit): a
+    """Lead 9 (it claims OverflowError; Python's float() gives inf, but int parsing has a 4300-digit limit): a
     request body with `1e1000000` or a 5000-digit integer redacts without an internal error."""
     es = _timed([page("/a"), entry(method="POST", url=H + "/m", post='{"id":' + num + '}', post_mime="application/json", body="{}",
                                    mime="application/json", rtype="Fetch")], [0, 3])

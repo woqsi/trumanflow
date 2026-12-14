@@ -344,7 +344,7 @@ def test_r13_40_keys_and_tapes_are_private_files(tmp_path, where):
             assert mode & 0o022 == 0, f"{p.name}: mode {oct(mode)} is writable by group or others"
 
 
-# ==== Antigravity leads on c69cac7 (one read-only pass on a scratch copy, 20:31; each counts only as reproduced here) ====
+# ==== Leads on c69cac7 (one read-only pass on a scratch copy, 20:31; each counts only as reproduced here) ====
 def _raw(tmp_path, *es, name="raw.har"):
     from driver import har as mkhar
     p = tmp_path / name
@@ -353,7 +353,7 @@ def _raw(tmp_path, *es, name="raw.har"):
 
 
 def test_r13_50_a_reseal_with_another_key_doesnt_check_a_path_email_silently(tmp_path):
-    """Antigravity 1 (AC 6, no silent pass): resealing with a different --key-file drops the old hashes. The email in a
+    """Lead 1 (AC 6, no silent pass): resealing with a different --key-file drops the old hashes. The email in a
     write path (`/api/users/<email>/delete`) is then a hidden value nothing can compare, yet `values_checked` stays
     true and a delete aimed at another address exits 0 under `--fail-on values`."""
     from contract_kit import tf
@@ -369,7 +369,7 @@ def test_r13_50_a_reseal_with_another_key_doesnt_check_a_path_email_silently(tmp
 
 
 def test_r13_51_key_works_on_a_tape_har_copied_away(tmp_path):
-    """Antigravity 3 (CHANGELOG: "`key` checks a bare HAR's own seal"): `trumanflow key` on a tape.har copied out of
+    """Lead 3 (CHANGELOG: "`key` checks a bare HAR's own seal"): `trumanflow key` on a tape.har copied out of
     its folder, with its key at the default path, prints the same key as for the folder."""
     from contract_kit import tf
     raw = _raw(tmp_path, page("/a"))
@@ -384,7 +384,7 @@ def test_r13_51_key_works_on_a_tape_har_copied_away(tmp_path):
 @pytest.mark.parametrize("q", ["operationName=Me&variables=%7B%7D", "operationName=Me&variables=%7B%22filters%22%3A%5B%5D%7D",
                                "operationName=Me&variables=%7B%7D&extensions=%7B%7D"], ids=["empty-object", "empty-list", "empty-extensions"])
 def test_r13_52_graphql_get_with_empty_variables(tmp_path, q):
-    """Antigravity 4: a GraphQL GET with `variables={}` (Apollo's persisted queries send it) puts an unhashable `{}` into
+    """Lead 4: a GraphQL GET with `variables={}` (Apollo's persisted queries send it) puts an unhashable `{}` into
     the step key: `diff` raises TypeError, exit 3. The identical agent should match, exit 0."""
     from contract_kit import traceback_in
     from test_attack_round2 import run
@@ -395,7 +395,7 @@ def test_r13_52_graphql_get_with_empty_variables(tmp_path, q):
 
 @pytest.mark.parametrize("how", ["query-brackets", "query-index", "json-array", "form-brackets"])
 def test_r13_53_a_bracketed_credential_is_hidden(tmp_path, how):
-    """Antigravity 5: `password[]=…`, `password[0]=…` (PHP and Rails forms), `{"password": ["…"]}`: the field's last key
+    """Lead 5: `password[]=…`, `password[0]=…` (PHP and Rails forms), `{"password": ["…"]}`: the field's last key
     reads as `""` or `"0"`, not `password`, so the credential stays on the tape in plain text."""
     secret = "Hunter2abcXyz9"
     if how == "query-brackets":
@@ -414,7 +414,7 @@ def test_r13_53_a_bracketed_credential_is_hidden(tmp_path, how):
 
 
 def test_r13_55_a_playwright_har_opened_through_a_symlink_keeps_its_attachments(tmp_path):
-    """Antigravity 10 (class 1, entry paths): a Playwright HAR (`content: "attach"`) redacted through a symlink from
+    """Lead 10 (class 1, entry paths): a Playwright HAR (`content: "attach"`) redacted through a symlink from
     another folder inlines its attachments like the HAR it points to."""
     from contract_kit import tf
     from driver import har as mkhar
@@ -435,7 +435,7 @@ def test_r13_55_a_playwright_har_opened_through_a_symlink_keeps_its_attachments(
 
 
 def test_r13_56_scan_json_parses(tmp_path):
-    """Antigravity 11: `scan --json` prints the text summary ("scan: 1 finding(s) ...") before the JSON, so its stdout
+    """Lead 11: `scan --json` prints the text summary ("scan: 1 finding(s) ...") before the JSON, so its stdout
     never parses as JSON. (A URL `urlsplit` rejects is an input error, exit 2, as the contract says for a malformed
     HAR: not counted.)"""
     from contract_kit import tf

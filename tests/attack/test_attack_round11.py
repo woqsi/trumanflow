@@ -35,7 +35,7 @@ def _body(tape, i):
     'data:application/json,{"email":"jane.doe@acme-corp.io"}',
 ], ids=["csv-encoded", "csv-plain", "json"])
 def test_r11_01_an_email_inside_a_data_uri_is_hidden(tmp_path, uri):
-    """The Fable pass skips every secret shape inside any `data:` URI, as "inline assets hold path numbers". That
+    """The review pass skips every secret shape inside any `data:` URI, as "inline assets hold path numbers". That
     holds for `data:image/...`, not for a client-side export link (`data:text/csv,...`, `data:application/json,...`),
     which holds the user's own records: the email stays on the tape."""
     body = f"<!doctype html><a download='me.csv' href='{uri}'>Export my data</a>"
@@ -122,7 +122,7 @@ def test_r11_06_scan_prints_no_planted_value(tmp_path, where, secret):
     assert not any(secret in o.stdout + o.stderr for o in outs), f"scan printed the {where} value"
 
 
-# ==== Antigravity leads on 568a4c2 (one read-only pass on a scratch copy, 17:04; each counts only as reproduced here) ====
+# ==== Leads on 568a4c2 (one read-only pass on a scratch copy, 17:04; each counts only as reproduced here) ====
 def _strip_ping(tape):
     import re
 
@@ -140,7 +140,7 @@ def _strip_ping(tape):
 
 
 def test_r11_20_a_bare_tape_har_beside_a_sealed_sidecar_finds_its_default_key(tmp_path):
-    """Antigravity 1 (N1 again): given `<dir>/tape.har` by path, `Tape.load` sees the sidecar beside it as a trace but
+    """Lead 1 (N1 again): given `<dir>/tape.har` by path, `Tape.load` sees the sidecar beside it as a trace but
     looks the key up from the HAR's tape id only. Stripped, the HAR has none, so the tape's own key at the default path
     isn't found: the seal is "not checked", and a stripped tape with its transfer relabelled `Ping` passes."""
     from contract_kit import tf
@@ -155,7 +155,7 @@ def test_r11_20_a_bare_tape_har_beside_a_sealed_sidecar_finds_its_default_key(tm
 
 
 def test_r11_21_a_literal_ts1_beside_repeated_cache_busters_is_compared(tmp_path):
-    """Antigravity 3b (N6 again): `?ts=1&ts=2&ts%5B1%5D=red`: the second `ts` is stored as `ts[1]`, the literal
+    """Lead 3b (N6 again): `?ts=1&ts=2&ts%5B1%5D=red`: the second `ts` is stored as `ts[1]`, the literal
     `ts[1]` overwrites it, and `ts[1]` is then skipped as a repeat: `ts[1]=blue` matches."""
     es = _timed([page("/a"), entry(method="POST", url=H + "/select?ts=1&ts=2&ts%5B1%5D=red", post="{}", post_mime="application/json",
                                    body='{"ok":1}', mime="application/json", rtype="Fetch")], [0, 3])
@@ -166,7 +166,7 @@ def test_r11_21_a_literal_ts1_beside_repeated_cache_busters_is_compared(tmp_path
 
 
 def test_r11_22_a_bad_trumanflow_key_doesnt_stop_redact_with_key_file(tmp_path):
-    """Antigravity 4 (N14 ruling: `--key-file` wins over TRUMANFLOW_KEY): with a malformed TRUMANFLOW_KEY in the
+    """Lead 4 (N14 ruling: `--key-file` wins over TRUMANFLOW_KEY): with a malformed TRUMANFLOW_KEY in the
     environment, `redact --key-file` exits 2 on the variable it doesn't use."""
     from contract_kit import tf
     home = tmp_path / "home"
@@ -178,7 +178,7 @@ def test_r11_22_a_bad_trumanflow_key_doesnt_stop_redact_with_key_file(tmp_path):
 
 
 def test_r11_23_scan_doesnt_print_a_websocket_url(tmp_path):
-    """Antigravity 5 (N13): WebSocket findings name their location by the raw URL, token and password included."""
+    """Lead 5 (N13): WebSocket findings name their location by the raw URL, token and password included."""
     from contract_kit import tf
     ws = entry(url="wss://bob:hunter2pw@chat.example.test/ws?token=sample-only-7Qx2", body="", mime="", rtype="WebSocket")
     ws["_webSocketMessages"] = [{"type": "receive", "time": 0, "opcode": 1, "data": "mail alice@corp-mail.io"}]
@@ -189,7 +189,7 @@ def test_r11_23_scan_doesnt_print_a_websocket_url(tmp_path):
 
 
 def test_r11_24_an_svg_data_image_keeps_its_path_numbers(tmp_path):
-    """Antigravity 9: the Fable fix keeps secret shapes out of `data:` assets on decoded layers only; the raw pass still
+    """Lead 9: the review fix keeps secret shapes out of `data:` assets on decoded layers only; the raw pass still
     rewrites `M 4111 1111 1111 1111` in an inline SVG as a card, breaking the image (the CHANGELOG says it doesn't)."""
     svg = "<img src=\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><path d='M 4111 1111 1111 1111'/></svg>\">"
     tape, key = redact(tmp_path, _timed([page("/a", "<!doctype html>" + svg)], [0]))
@@ -197,7 +197,7 @@ def test_r11_24_an_svg_data_image_keeps_its_path_numbers(tmp_path):
 
 
 def test_r11_25_re_redacting_keeps_a_generated_mark_on_a_hidden_value(tmp_path):
-    """Antigravity 10: a UUID cache value under `--redact-field x` is generated (`_tfVolatile`) and hidden. Re-
+    """Lead 10: a UUID cache value under `--redact-field x` is generated (`_tfVolatile`) and hidden. Re-
     redacting the sealed tape with its key runs `annotate` again on the placeholder, which isn't generated-shaped, and
     overwrites `_tfVolatile`: `x` is now an unhashed hidden value, and `--fail-on values` exits 2 on the resealed tape."""
     from contract_kit import tf

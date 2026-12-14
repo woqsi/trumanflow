@@ -1,4 +1,4 @@
-"""The Fable 5.2 diff review of the A7.5 build (740b580..0a88756), each finding reproduced before it was fixed
+"""The diff review of the A7.5 build (740b580..0a88756), each finding reproduced before it was fixed
 (woqsi/ops#56). No Chrome."""
 
 import copy
@@ -180,7 +180,7 @@ def test_s3_a_real_version_2_tape_from_740b580_is_resealed_keeping_its_marks(tmp
     assert not any(e.get("_tfChain") for e in again["log"]["entries"])
 
 
-# ---- second Fable pass over the fixes (0a88756..431d0e2) ---------------------------------------------------------------
+# ---- second review pass over the fixes (0a88756..431d0e2) ---------------------------------------------------------------
 @pytest.mark.parametrize("text,gone", [
     ('{"msg":"PIN:\\n4471"}', "4471"),
     ('{"keys":"live:\\nsk_' 'live_abcdefghijklmnopqrstuv"}', "abcdefghijklmnop"),
@@ -261,7 +261,7 @@ def test_r10_38_long_runs_redact_in_linear_time(unit, tmp_path):
     assert "&#52;&#55;&#50;" not in out["log"]["entries"][2]["response"]["content"]["text"]
 
 
-# ---- third Fable pass over the fixes (431d0e2..9dd6d49) ----------------------------------------------------------------
+# ---- third review pass over the fixes (431d0e2..9dd6d49) ----------------------------------------------------------------
 @pytest.mark.parametrize("page", ['<script>window.__CFG={"2fa_secret":"JBSWY3DPEHPK3PXQ"};</script>',
                                   '<style>:root{--csrf-token: "Zq7731xxPlmN";}</style>',
                                   "<script>var 비밀번호_token='zedQuux7731pw'</script>",
@@ -370,7 +370,7 @@ def test_redact_drops_marks_on_a_har_from_elsewhere(tmp_path):
     assert "_tfBackground" not in out["log"]["entries"][1] and "_tfBodyUnread" not in out["log"]["entries"][1]
 
 
-# ---- fourth Fable pass (9dd6d49..a7a40a0) ------------------------------------------------------------------------------
+# ---- fourth review pass (9dd6d49..a7a40a0) ------------------------------------------------------------------------------
 def test_p4_1_a_v2_reseal_drops_a_mark_version_2_didnt_cover(tmp_path):
     here = os.path.join(os.path.dirname(__file__), "fixtures")
     h = json.load(open(os.path.join(here, "v2_sealed_tape.har")))

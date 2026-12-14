@@ -7,7 +7,7 @@ Opens the start URL, fetches each URL in order, then:
   crash        sends Browser.crash and exits 0;
   crash-exit1  sends Browser.crash and exits 1 (an agent that notices it lost the browser);
   close-pending  starts the fetches without waiting for them, sends Browser.close while they're pending, then
-               keeps working locally for 2.5 s and exits 0 (QA r8, Codex 15: a clean close under --latency recorded).
+               keeps working locally for 2.5 s and exits 0 (QA r8, lead 15: a clean close under --latency recorded).
 Port and start URL come from TRUMANFLOW_CDP_PORT and TRUMANFLOW_START_URL.
 """
 

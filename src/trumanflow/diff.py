@@ -71,7 +71,7 @@ def _plain_query(url: str, vol=()) -> dict:
          if k not in vol and not generated_by_name(k, repeats=reps) and not ignored(k, _IGNORE, reps, origins)}
     for names in groups.values():  # repeated keys are a multiset (QA r4 item 7)
         names = [x for x in names if x in q]
-        for x, v in zip(names, sorted((q[x] for x in names), key=canonical)):  # mixed `{}` and text (r13 Fable)
+        for x, v in zip(names, sorted((q[x] for x in names), key=canonical)):  # mixed `{}` and text (r13 review)
             q[x] = v
     return q
 
@@ -85,7 +85,7 @@ def _chain_link(m1: str, u1: str, t1: float | None, vol1, m2: str, u2: str, t2: 
     if m1 != m2 or t1 is None or t2 is None or not (0 <= t2 - t1 <= CHAIN_GAP):
         return None
     a, b = urlsplit(u1), urlsplit(u2)
-    # one path exactly: two different hidden segments are two paths, not one wildcard (QA r7 Codex 3)
+    # one path exactly: two different hidden segments are two paths, not one wildcard (QA r7 lead 3)
     if (a.scheme, a.netloc.lower(), norm_path(a.path or "/")) != (b.scheme, b.netloc.lower(), norm_path(b.path or "/")):
         return None
     q1, q2 = _plain_query(u1, vol1), _plain_query(u2, vol2)
@@ -233,7 +233,7 @@ def _compose(a: str, b: str, limit: int | None) -> bool:
                     any(_script(ch) == "hangul" for ch in head) and any(_script(ch) == "hangul" for ch in new)):
                 continue  # a Korean IME never types Latin: Latin in a Hangul word (김a, 김-a), or turning into Hangul
                 #           after Hangul (안녕 a -> 안녕 치), isn't its input. Kana or Han after a space is another
-                #           input method (김치 ta -> 김치 た) (QA r9 G1, Fable diff reviews)
+                #           input method (김치 ta -> 김치 た) (QA r9 G1, diff reviews)
             if _composed(new) or (len(tail) <= 3 and limit is not None and _no_latin(new)):
                 return True
             continue
@@ -317,8 +317,8 @@ def _chain_members(items) -> dict[int, dict]:
                 return (mark_link(run[i][5][0], run[i - 1][5][1]) or {}).get(k)
             keys = {k for a, b in zip(qs, qs[1:]) for k in set(a) | set(b) if str(a.get(k, "")) != str(b.get(k, ""))}
             vk = next(iter(keys)) if len(keys) == 1 else None
-            # A1.6d: one parameter varies over the whole chain (QA r7 Codex 2), and an identical retry isn't a
-            # member of its own (Codex 4: 1, 1, 12 is the two values 1 and 12)
+            # A1.6d: one parameter varies over the whole chain (QA r7 lead 2), and an identical retry isn't a
+            # member of its own (lead 4: 1, 1, 12 is the two values 1 and 12)
             distinct = [q for i, q in enumerate(qs) if i == 0 or q != qs[i - 1]]
             typing = vk is not None and len(distinct) >= 3 and _typing(qs, rel)
             vals = [str(q.get(vk, "")) for q in qs] if vk is not None else [None] * len(qs)
@@ -645,7 +645,7 @@ def diff(tape: Tape, ignore: str | None = None, fail_on: tuple = ()) -> dict:
     if off_script:
         occurred.append("off-script")
     # --strict makes a wrong value "not in replay" (off-script, reason `values`): it's a values difference too, so
-    # `--strict --fail-on values` fails on it (Fable)
+    # `--strict --fail-on values` fails on it (Review)
     if value_differences or any(o["reason"] == "values" for o in off_script):
         occurred.append("values")
     if field_differences:

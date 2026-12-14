@@ -204,7 +204,7 @@ def test_r15_23_a_session_cookie_and_its_echo(tmp_path, cookie):
     assert v not in _tape_text(tape), f"{cookie}: the session value is on the tape"
 
 
-# ==== Antigravity leads on be9c3f8 (one read-only pass on a scratch copy, 10 Dec; each counts only as reproduced) ======
+# ==== Leads on be9c3f8 (one read-only pass on a scratch copy, 10 Dec; each counts only as reproduced) ======
 def _write_passes(tmp_path, rec_entry, agent_step):
     tape, key = redact(tmp_path, _timed([page("/a"), rec_entry], [0, 3]))
     r = run(tmp_path, tape, [{"method": "GET", "path": "/a"}, agent_step], "--fail-on", "values", key=key)
@@ -213,7 +213,7 @@ def _write_passes(tmp_path, rec_entry, agent_step):
 
 @pytest.mark.parametrize("field", ["otp[verify]", "password[confirm]", "require_otp"])
 def test_r15_30_a_string_boolean_under_a_secret_name_is_compared(tmp_path, field):
-    """Antigravity 1 [serious: a false PASS on a write] A form's `true`/`false` (a string on the wire) under a secret-
+    """Lead 1 [serious: a false PASS on a write] A form's `true`/`false` (a string on the wire) under a secret-
     looking name is skipped as a secret; only JSON booleans are exempt. `otp[verify]=false` passes for `true`."""
     r = _write_passes(tmp_path, _form("/step", f"{field}=true&x=1"), {"method": "POST", "path": "/step", "form": {field: "false", "x": "1"}})
     assert r.rc == 1, f"{field}: true vs false passed (skipped: {r.report.get('values_skipped')})\n{r.explain()}"
@@ -221,7 +221,7 @@ def test_r15_30_a_string_boolean_under_a_secret_name_is_compared(tmp_path, field
 
 @pytest.mark.parametrize("how", ["json-shipping", "form-address", "json-billing-pincode"])
 def test_r15_31_a_nested_postal_pin_code_is_compared(tmp_path, how):
-    """Antigravity 2 [serious: a false PASS on a write] India's postal `pin_code` under an address parent
+    """Lead 2 [serious: a false PASS on a write] India's postal `pin_code` under an address parent
     (`shipping.pin_code`, `address[pin_code]`, `billing.pincode`) is read as a PIN and skipped: a parcel shipped to
     the wrong PIN code passes."""
     if how == "json-shipping":
@@ -237,7 +237,7 @@ def test_r15_31_a_nested_postal_pin_code_is_compared(tmp_path, how):
 @pytest.mark.parametrize("field,rec,agent", [("send_otp", "sms", "email"), ("require_pin", "no", "yes"), ("passwordless", "no", "yes"),
                                             ("otp_check", "strict", "none"), ("forgot_password", "requested", "cancelled")])
 def test_r15_32_a_setting_named_after_a_secret_is_compared(tmp_path, field, rec, agent):
-    """Antigravity 3 [serious: a false PASS on a write] Settings and actions whose name ends in a secret word
+    """Lead 3 [serious: a false PASS on a write] Settings and actions whose name ends in a secret word
     (`send_otp`, `require_pin`, `passwordless`, `otp_check`) hold choices, not secrets. A wrong choice passes."""
     r = _write_passes(tmp_path, _post_json("/2fa", {field: rec}), {"method": "POST", "path": "/2fa", "json": {field: agent}})
     assert r.rc == 1, f"{field}: a wrong setting passed (skipped: {r.report.get('values_skipped')})\n{r.explain()}"
@@ -245,7 +245,7 @@ def test_r15_32_a_setting_named_after_a_secret_is_compared(tmp_path, field, rec,
 
 @pytest.mark.parametrize("how", ["json-card-security_code", "json-card-verification_value", "html-input-card-security_code", "flat-security_code-echo", "flat-verification_value-echo"])
 def test_r15_33_a_card_security_code_spelling(tmp_path, how):
-    """Antigravity 4, 5 [serious: a card value in a plain field or nested JSON] Card security codes as payment
+    """Lead 4, 5 [serious: a card value in a plain field or nested JSON] Card security codes as payment
     providers spell them (Braintree and Shopify `verification_value`, `security_code`), in a response's card object, an
     HTML input, or a flat request field echoed on the next page. The value stays off the tape."""
     v = "7391"
@@ -266,7 +266,7 @@ def test_r15_33_a_card_security_code_spelling(tmp_path, how):
 @pytest.mark.parametrize("js", ["state['api']['key'] = '{v}';", "state['private']['key'] = '{v}';", "var c = {{\"access-key\": {{value: \"{v}\"}}}};"],
                          ids=["single-quoted-api-key", "single-quoted-private-key", "hyphenated-outer-key"])
 def test_r15_34_a_credential_in_a_js_assignment(tmp_path, js):
-    """Antigravity 6, 10 [serious if a common writing: a key in a page's script] Single-quoted bracket assignments
+    """Lead 6, 10 [serious if a common writing: a key in a page's script] Single-quoted bracket assignments
     (`state['api']['key'] = '…'`) and a hyphenated outer key (`{"access-key": {value: …}}`)."""
     v = "Zq7" + _tok(14)
     tape, key = redact(tmp_path, _timed([page("/a", "<!doctype html><script>" + js.format(v=v) + "</script>")], [0]))
@@ -276,7 +276,7 @@ def test_r15_34_a_credential_in_a_js_assignment(tmp_path, js):
 @pytest.mark.parametrize("obj", [{"password_input": {"new": "Zq7Hunter2abcXy"}}, {"otp_input": {"value": "482913"}}, {"password_reset": {"new": "Zq7Hunter2abcXy"}},
                                  {"password_form": {"new": "Zq7Hunter2abcXy"}}], ids=["password_input", "otp_input", "password_reset", "password_form"])
 def test_r15_35_a_credential_under_a_described_parent_with_an_echo(tmp_path, obj):
-    """Antigravity 7 [serious: nested JSON] `{"password_input": {"new": …}}`: `input`, `reset` and `form` are listed as
+    """Lead 7 [serious: nested JSON] `{"password_input": {"new": …}}`: `input`, `reset` and `form` are listed as
     parents that pass nothing down, so the new password is not a credential for `redact`, and its echo stays."""
     v = list(list(obj.values())[0].values())[0]
     tape, key = redact(tmp_path, _timed([page("/a"), _post_json("/account", obj), _echo(v)], [0, 3, 5]))
@@ -284,7 +284,7 @@ def test_r15_35_a_credential_under_a_described_parent_with_an_echo(tmp_path, obj
 
 
 def test_r15_36_a_password_in_xml_cdata(tmp_path):
-    """Antigravity 9 [serious? XML is a standard client format; CDATA is how XML writers wrap special characters] An
+    """Lead 9 [serious? XML is a standard client format; CDATA is how XML writers wrap special characters] An
     XML response `<password><![CDATA[…]]></password>`: the element reader stops at `<![CDATA[`."""
     v = "Zq7" + _tok(14)
     tape, key = redact(tmp_path, _timed([page("/a"), entry(url=H + "/api/user.xml", body=f"<?xml version='1.0'?><user><name>ann</name><password><![CDATA[{v}]]></password></user>",
@@ -294,7 +294,7 @@ def test_r15_36_a_password_in_xml_cdata(tmp_path):
 
 @pytest.mark.parametrize("how", ["next-data", "textarea"])
 def test_r15_37_scan_finds_embedded_credentials(tmp_path, how):
-    """Antigravity 11 [long tail: scan is a second look] `scan` on a raw HAR finds a password in Next.js's
+    """Lead 11 [long tail: scan is a second look] `scan` on a raw HAR finds a password in Next.js's
     `__NEXT_DATA__` JSON and in a `<textarea name="password">`."""
     from contract_kit import tf
     from driver import har as mkhar

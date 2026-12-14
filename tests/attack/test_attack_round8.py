@@ -600,10 +600,10 @@ def test_r8_109_head_and_get_runs_are_separate(tmp_path):
     assert "lap" not in _vals(r.report.get("folded")), r.explain()
 
 
-# ==== Codex leads on 8e5231c (read-only hunt; it took Antigravity's slot when Antigravity's weekly quota ran out) ===========
-# Codex's claims are leads, not findings: a lead counts once its test below fails on the build. [T] = typing or folding.
+# ==== Leads on 8e5231c (read-only hunt) ===========
+# Claims are leads, not findings: a lead counts once its test below fails on the build. [T] = typing or folding.
 def test_r8_120_an_unsealed_body_size_cannot_hide_a_fields_difference(tmp_path):
-    """Codex 1: for a write with no postData, `request.bodySize` tells an empty body (0) from an unknown one (-1). The
+    """Lead 1: for a write with no postData, `request.bodySize` tells an empty body (0) from an unknown one (-1). The
     seal covers neither. Edited 0 -> -1, an agent posting `{"quantity":2}` must still get a fields difference, or
     the seal must break."""
     e = entry(method="POST", url=H + "/cart", body='{"ok":true}', mime="application/json", rtype="Fetch")
@@ -618,7 +618,7 @@ def test_r8_120_an_unsealed_body_size_cannot_hide_a_fields_difference(tmp_path):
 
 
 def test_r8_121_duplicate_entry_ids_are_two_steps(tmp_path):
-    """Codex 2: two HARs combined, two writes keeping the same `_index`. `redact` accepts and seals them, and the
+    """Lead 2: two HARs combined, two writes keeping the same `_index`. `redact` accepts and seals them, and the
     diff maps both to one step key: making one write satisfies the other. Expect the second write `missed` (or the
     HAR refused, exit 2)."""
     from contract_kit import tf
@@ -639,7 +639,7 @@ def test_r8_121_duplicate_entry_ids_are_two_steps(tmp_path):
 
 
 def test_r8_122_a_fold_never_hides_a_strict_refusal(tmp_path):
-    """[T] Codex 3: a lookup under a hidden path (`/verify/<code>/s?q=`). The agent's `lap` goes to the wrong code
+    """[T] lead 3: a lookup under a hidden path (`/verify/<code>/s?q=`). The agent's `lap` goes to the wrong code
     (refused by --strict: the path value differs), then `laptop` to the right one. Both share the wildcard path and
     `lap` is a prefix of `laptop`, so the refused read folds and the refusal vanishes from off_script. A strict
     refusal must stay off-script, reason values."""
@@ -653,7 +653,7 @@ def test_r8_122_a_fold_never_hides_a_strict_refusal(tmp_path):
 
 
 def test_r8_123_a_trailing_latin_letter_after_hangul_is_not_composable_input(tmp_path):
-    """[T, recorded side] Codex 5: the person's quick reads `김`, `김a`, `北京` (two different searches). `김a -> 北京` is
+    """[T, recorded side] lead 5: the person's quick reads `김`, `김a`, `北京` (two different searches). `김a -> 北京` is
     taken as composition (Latin input, Han result), so `김` and `김a` become optional. A6.4: the input must be
     composable; a finished syllable with a stray letter isn't. #90 section 3 keeps this a bug: it makes non-typing
     reads optional (a false PASS, not a false FAIL on reads)."""
@@ -665,7 +665,7 @@ def test_r8_123_a_trailing_latin_letter_after_hangul_is_not_composable_input(tmp
 
 
 def test_r8_124_another_parameter_changing_ends_the_prefix_run(tmp_path):
-    """[T] Codex 6, #90 (same box means every other parameter identical): `c&lang=en, ca&lang=en, cat&lang=en`, then
+    """[T] lead 6, #90 (same box means every other parameter identical): `c&lang=en, ca&lang=en, cat&lang=en`, then
     `cat&lang=fr`, 100 ms apart, with `cat&lang=en` and `cat&lang=fr` on the tape. The lang change starts another
     run; in the first, `c` and `ca` are prefixes of the on-tape `cat` and fold. Today the chain swallows all four,
     finds two varying parameters, and calls `c` and `ca` off-script."""
@@ -680,7 +680,7 @@ def test_r8_124_another_parameter_changing_ends_the_prefix_run(tmp_path):
 
 @pytest.mark.parametrize("how", ["entries-swapped", "generated-param"])
 def test_r8_125_repeats_are_answered_in_recorded_order(tmp_path, how):
-    """Codex 7 and 8 [T]: two polls of one endpoint with different answers are served in recorded (time) order.
+    """Lead 7 and 8 [T]: two polls of one endpoint with different answers are served in recorded (time) order.
     (a) Swapping the two entries in the HAR array, ids and times kept: the seal still verifies (order is free), so the
     answers must still follow the times. (b) `?ts=a` then `?ts=ab` (a cache-buster: generated, so the two are
     repeats): the stored typing link must not put the second first."""
@@ -703,7 +703,7 @@ def test_r8_125_repeats_are_answered_in_recorded_order(tmp_path, how):
 
 
 def test_r8_126_re_redacting_keeps_a_path_segments_hash(tmp_path):
-    """Codex 9: `GET /verify/246810` redacted, then redacted again with its own key. The second pass reads the
+    """Lead 9: `GET /verify/246810` redacted, then redacted again with its own key. The second pass reads the
     placeholder `tfredacted-path-1` after `/verify/` as random-looking and hashes the placeholder over the original
     hash: an identical agent then fails under --strict."""
     from contract_kit import tf
@@ -716,7 +716,7 @@ def test_r8_126_re_redacting_keeps_a_path_segments_hash(tmp_path):
 
 
 def test_r8_127_a_bare_tape_har_finds_its_default_key(tmp_path):
-    """Codex 10: on the recording machine the key sits at the default path (~/.trumanflow/keys/<tape_id>.key). `run`
+    """Lead 10: on the recording machine the key sits at the default path (~/.trumanflow/keys/<tape_id>.key). `run`
     given tape.har directly (no folder) looks the key up by the sidecar's tape id only, finds none, and --strict exits
     2. The HAR carries its tape id and seal. (HOME is swapped: no Chrome runs here.)"""
     from contract_kit import http_agent, run_cli
@@ -735,7 +735,7 @@ def test_r8_127_a_bare_tape_har_finds_its_default_key(tmp_path):
 
 @pytest.mark.parametrize("num", ["472913", "4.72913e5"], ids=["integer", "exponent"])
 def test_r8_128_a_numeric_otp_in_graphql_variables(tmp_path, num):
-    """Codex 12: a GraphQL GET's `variables` with a numeric OTP. The integer becomes an unquoted placeholder inside the
+    """Lead 12: a GraphQL GET's `variables` with a numeric OTP. The integer becomes an unquoted placeholder inside the
     variables JSON (it no longer parses); the exponent form survives. Expect valid JSON with the number gone."""
     from urllib.parse import parse_qs, urlsplit
     v = '{"otp":' + num + '}'
@@ -747,7 +747,7 @@ def test_r8_128_a_numeric_otp_in_graphql_variables(tmp_path, num):
 
 
 def test_r8_129_a_malformed_seal_mac_is_a_broken_seal(tmp_path):
-    """Codex 13: a seal whose `mac` is the string "é" passes the type check and makes hmac.compare_digest raise
+    """Lead 13: a seal whose `mac` is the string "é" passes the type check and makes hmac.compare_digest raise
     TypeError: exit 3. A7.1: a broken seal, the warning, and exit 2 under --fail-on any."""
     tape, key = _transfer_tape(tmp_path)
     side = _side(tape)
@@ -757,10 +757,10 @@ def test_r8_129_a_malformed_seal_mac_is_a_broken_seal(tmp_path):
     assert r.rc == 2 and not traceback_in(r.stdout + r.stderr), f"a malformed seal mac: exit {r.rc}\n{r.explain()}"
 
 
-# ==== Codex 11 and 15 (round-8 leads needing Chrome) ==========================================================================
+# ==== Lead 11 and 15 (round-8 leads needing Chrome) ==========================================================================
 @needs_chrome
 def test_r8_140_a_reset_url_nested_in_the_start_url_is_redacted_in_the_sidecar(tmp_path):
-    """Codex 11: the start URL carries a reset destination in a redirect parameter
+    """Lead 11: the start URL carries a reset destination in a redirect parameter
     (`/login?next=/reset/<token>`), and the reset page is never requested on its own. `run` masks it when printing
     (it walks nested URLs), but the recording sidecar's collector reads only the outer URL, so trumanflow.json keeps
     the token. A5: the start-URL credential is redacted in both places."""
@@ -782,7 +782,7 @@ def test_r8_140_a_reset_url_nested_in_the_start_url_is_redacted_in_the_sidecar(t
 @needs_chrome
 @pytest.mark.parametrize("latency", ["none", "recorded"])
 def test_r8_141_a_clean_close_with_a_pending_delayed_response_is_not_a_replay_error(tmp_path, latency):
-    """Codex 15, wider than reported: the agent starts a fetch (recorded wait 1.5 s), closes Chrome cleanly
+    """Lead 15, wider than reported: the agent starts a fetch (recorded wait 1.5 s), closes Chrome cleanly
     (Browser.close) while it's pending, works locally for 2.5 s, and exits 0. Fulfilling the pending request then hits
     the closed session ("Session with given id not found", or "no close frame") and is logged as a replay error:
     exit 3, with `--latency recorded` and without it (4 of 4 runs on 6b07571). A clean close keeps the run's result:

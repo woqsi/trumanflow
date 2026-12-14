@@ -209,7 +209,7 @@ def test_resealing_keeps_a_generated_mark_on_a_hidden_value(tmp_path):
     assert "x" in (again["log"]["entries"][1].get("_tfVolatile") or {}).get("query", [])
 
 
-# ---- Fable review of 568a4c2..9deafe0: the classes, closed further ---------------------------------------------------
+# ---- Review of 568a4c2..9deafe0: the classes, closed further ---------------------------------------------------
 def test_c1_a_symlink_to_tape_har_finds_the_tapes_sidecar(tmp_path):
     keys = {"TRUMANFLOW_KEY_DIR": str(tmp_path / "keys")}
     assert _cli("redact", str(_transfer(tmp_path, None)), str(tmp_path / "t"), env=keys).returncode == 0
@@ -348,7 +348,7 @@ def test_d2_a_credential_in_a_path_is_hashed_whole_or_part_alike(tmp_path, path)
     assert (h["log"]["entries"][1].get("_tfValues") or {}).get("path")
 
 
-# ---- second Fable re-check (9deafe0..21d8872) -------------------------------------------------------------------------
+# ---- second review re-check (9deafe0..21d8872) -------------------------------------------------------------------------
 def test_r2_1a_a_tape_folder_whose_tape_har_is_a_link_is_one_tape(tmp_path):
     keys = {"TRUMANFLOW_KEY_DIR": str(tmp_path / "keys")}
     assert _cli("redact", str(_transfer(tmp_path, None)), str(tmp_path / "t"), env=keys).returncode == 0
