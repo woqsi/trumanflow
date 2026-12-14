@@ -1,4 +1,4 @@
-"""Concrete bugs from the Fable 5.2 design review (woqsi/ops#55, 9 Dec), each reproduced before it was fixed:
+"""Concrete bugs from the design review (woqsi/ops#55, 9 Dec), each reproduced before it was fixed:
 request.bodySize and attachment paths are sealed, attachments are confined to the tape's folder, number spelling
 doesn't break the seal, and `;k=v` path parameters are redacted. No Chrome."""
 

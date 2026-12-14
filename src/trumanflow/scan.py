@@ -127,10 +127,10 @@ def _nm(name: str) -> str:
 
 def _mask_where(where: str, value: str) -> str:
     """Every location printed: URLs are already masked; names that look like values (a key that is an email or a
-    token) and the found value itself, in any case, become `…` (r11 Fable, class 4)."""
+    token) and the found value itself, in any case, become `…` (r11 review, class 4)."""
     out = []
     for tok in where.split(" "):
-        tok = _EMAIL.sub("…", tok.replace("\uff20", "@"))  # a full-width ＠ is an @ (r11 Fable)
+        tok = _EMAIL.sub("…", tok.replace("\uff20", "@"))  # a full-width ＠ is an @ (r11 review)
         # every token, URLs included (a JSON key can be one): each name-like part kept, anything else `…`
         tok = re.sub(r"[^./\[\]\":?&=#]+", lambda m: m.group(0) if _plain_name(m.group(0)) or m.group(0) in (
             "…", "https", "http", "wss", "ws") or re.fullmatch(r"v\d{1,2}|\d{1,3}", m.group(0)) else "…", tok)
@@ -142,7 +142,7 @@ def _mask_where(where: str, value: str) -> str:
 
 
 def _location(url: str) -> str:
-    """A URL for a finding's location that holds none of its values (N13, Fable review): the host without any
+    """A URL for a finding's location that holds none of its values (N13, review): the host without any
     user:password, plain path words kept and every other segment `…`, and the query's names with `…` for each value."""
     try:
         p = urlsplit(url)
@@ -295,7 +295,7 @@ class Scanner:
             self.add("high", "secret-named", where, str(value))
 
     def json_obj(self, obj, where: str, path: str = "", shown: str = ""):
-        # `shown` is the path as printed: each key that looks like a value (an email, a token) is `…` (r11 Fable)
+        # `shown` is the path as printed: each key that looks like a value (an email, a token) is `…` (r11 review)
         if isinstance(obj, dict):
             for k, v in obj.items():
                 k = str(k)

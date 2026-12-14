@@ -253,8 +253,8 @@ def test_t3_a_generated_parameter_doesnt_reorder_repeats(tmp_path):
 
 
 
-# ---- Codex 11 and 15 (QA r8 addendum) ---------------------------------------------------------------------
-def test_codex11_a_reset_url_nested_in_the_start_url_is_redacted_in_the_sidecar(tmp_path):
+# ---- Lead 11 and 15 (QA r8 addendum) ---------------------------------------------------------------------
+def test_lead11_a_reset_url_nested_in_the_start_url_is_redacted_in_the_sidecar(tmp_path):
     from urllib.parse import quote
     tok = "rst916a8764edfd37af81875644936a"
     start = f"{B}/login?next=" + quote(f"/reset/{tok}", safe="")
@@ -264,7 +264,7 @@ def test_codex11_a_reset_url_nested_in_the_start_url_is_redacted_in_the_sidecar(
 
 
 @pytest.mark.parametrize("code,want", [(0, "warning"), (-5, "error")])
-def test_codex15_a_clean_close_leaves_a_pending_answer_as_a_warning(monkeypatch, code, want):
+def test_lead15_a_clean_close_leaves_a_pending_answer_as_a_warning(monkeypatch, code, want):
     import asyncio
 
     from test_round5_regressions import Proc, Replay
@@ -290,10 +290,10 @@ def test_a74c_the_readme_names_the_thousands_grouped_echo_limit():
     assert "472,913" in text and "thousands separators" in text
 
 
-# ---- Grok lead, 9 Dec: a stripped tape that keeps _tfFrom / _tfBackground ----------------------------------------------
+# ---- Lead, 9 Dec: a stripped tape that keeps _tfFrom / _tfBackground ----------------------------------------------
 @pytest.mark.parametrize("field,value", [("_tfFrom", "netlog"), ("_tfBackground", True)])
 @pytest.mark.parametrize("hidden", [True, False], ids=["with-a-placeholder", "no-placeholder"])
-def test_grok_a_stripped_tape_keeping_a_step_classification_field_needs_its_seal(tmp_path, field, value, hidden):
+def test_lead_a_stripped_tape_keeping_a_step_classification_field_needs_its_seal(tmp_path, field, value, hidden):
     body = J({"note": "rent"}) if hidden else J({"qty": 1})
     pay = at(entry("POST", f"{B}/api/transfer", post=body, post_mime="application/json", rtype="Fetch", body="{}"), 3)
     folder, key = tape_dir(tmp_path, har(get(f"{B}/pay", 0), pay))
@@ -315,7 +315,7 @@ def test_grok_a_stripped_tape_keeping_a_step_classification_field_needs_its_seal
     assert t.seal == "broken" and diff(t, fail_on=("missed",))["failed_on"] == ["missed"]
 
 
-# ---- QA round 9, Grok leads G1, G4, G6 (woqsi/ops#57) -----------------------------------------------------------------
+# ---- QA round 9, leads G1, G4, G6 (woqsi/ops#57) -----------------------------------------------------------------
 def test_g1_latin_letters_after_hangul_are_not_ime_input():
     from trumanflow.diff import _convert_step, _ime_step
     assert not _ime_step("김a", "김치") and not _convert_step("김a", "김치")
@@ -338,7 +338,7 @@ def test_g4_a_repeated_cache_buster_is_generated_every_time():
     assert generated_by_name("ts[1]", repeats=reps) and generated_by_name("_[2]", repeats=reps)
     assert not generated_by_name("q[1]", repeats=reps) and not generated_by_name("ts[9]", repeats=reps)
     assert not generated_by_name("ts[1]", kind="body", repeats=reps)  # a body field named ts is data (A1.2)
-    # a literal bracketed name that doesn't repeat (a PHP-style array) keeps its own name (Fable diff review)
+    # a literal bracketed name that doesn't repeat (a PHP-style array) keeps its own name (diff review)
     assert not any(generated_by_name(p) for p in ("t[1]", "ts[0]", "time[1]", "rand[3]"))
     t = Tape(har(get(f"{B}/a", 0), xhr("/poll?ts=1&ts=2", 3), xhr("/poll?ts=3&ts=4", 6)), ".")
     t.match("GET", f"{B}/a", resource_type="Document")

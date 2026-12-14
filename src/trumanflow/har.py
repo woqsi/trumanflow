@@ -246,7 +246,7 @@ def load_har(path: str) -> dict:
     with open(path, encoding="utf-8") as f:
         try:
             har = json.load(f)
-        except RecursionError:  # nested thousands deep: an input error, not a crash (Fable S4)
+        except RecursionError:  # nested thousands deep: an input error, not a crash (Review S4)
             raise ValueError(f"{path}: nested too deeply to read") from None
     return check_har(har, path)
 

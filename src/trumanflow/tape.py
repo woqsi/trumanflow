@@ -109,7 +109,7 @@ def recorded_body(e: dict) -> dict | None:
     post = e["request"].get("postData")
     if not post:
         # unknown only for a request found in the NetLog, which logs a body's size but not its bytes; any other write
-        # without postData has no body, whatever bodySize says (Fable review bug 1, QA r10_20)
+        # without postData has no body, whatever bodySize says (review bug 1, QA r10_20)
         # or one the recorder marked as having a body Chrome couldn't give it (sealed, like every field)
         size = e["request"].get("bodySize")  # a number by value: 1 and 1.0 seal the same, so they mean the same (N8)
         netlog = e.get("_tfFrom") == "netlog" and isinstance(size, (int, float)) and not isinstance(size, bool) \
@@ -144,7 +144,7 @@ def load_sidecar(side: str | None) -> dict:
         meta = json.load(f)
     if not isinstance(meta, dict):
         raise ValueError(f"{side} isn't a JSON object")
-    for f, ok in _SIDE_TYPES:  # a wrong type is an input error for every command (QA r8 N12, r11 Fable)
+    for f, ok in _SIDE_TYPES:  # a wrong type is an input error for every command (QA r8 N12, r11 review)
         if f in meta and meta[f] is not None and not ok(meta[f]):
             raise ValueError(f"{side}: {f} has the wrong type ({type(meta[f]).__name__})")
     return meta
@@ -164,7 +164,7 @@ def sidecar_for(path: str) -> str | None:
         p = os.path.join(path, "trumanflow.json")
         if os.path.isfile(p):
             return p
-        try:  # a folder whose tape.har is a link: the sidecar beside the HAR it points to (r13 Fable)
+        try:  # a folder whose tape.har is a link: the sidecar beside the HAR it points to (r13 review)
             path = har_for(path)
         except FileNotFoundError:
             return None
@@ -238,7 +238,7 @@ def _elements(paths, values) -> dict[str, dict[int, dict[str, object]]]:
 def _empty_shift(rec_b: dict, agent_b: dict, r_org: dict, a_org: dict) -> tuple[list, set]:
     """Where the agent sent fewer elements and the recording's extra ones are wholly empty (`[null, "x"]` sent as
     `["x"]`, `tag=&tag=x` sent as `tag=x`): (agent path, recorded path) pairs lining the agent's elements up with the
-    recorded non-empty ones, in order, within one array only, and every path involved (Fable)."""
+    recorded non-empty ones, in order, within one array only, and every path involved (Review)."""
     pairs, shifted = [], set()
     if True:  # forms and multipart: only a name repeated (`tag`, `tag[1]`); explicit `a[0]`/`a[1]` keys never shift
         rg: dict[str, list] = {}
@@ -296,7 +296,7 @@ def _prune(t, leaves: list, keep):
 def _pruned_paths(text: str, drop_only_where: dict | None = None) -> dict:
     """A JSON body with every empty value (`null`, `""`, `[]`, `{}`) removed, recursively, as a client that drops
     empty fields would send it: pruned path -> (original path, value). The original path keeps the keyed-hash lookup
-    on the recorded side (#55 refined ruling, Fable)."""
+    on the recorded side (#55 refined ruling, review)."""
     leaves: list = []
     tokens = _tokenize(json.loads(text, parse_float=Decimal), leaves)
     flat: dict = {}
@@ -305,10 +305,10 @@ def _pruned_paths(text: str, drop_only_where: dict | None = None) -> dict:
     lengths = _array_lengths(drop_only_where) if drop_only_where is not None else {}
     dropped = _dropped_arrays(drop_only_where) if drop_only_where is not None else frozenset()
     if len(original) != len(leaves):
-        raise KeyError("two keys share a path")  # keys that normalise to one name: no pruned view (Fable)
+        raise KeyError("two keys share a path")  # keys that normalise to one name: no pruned view (Review)
 
     def keep(t):  # the agent's side: an empty value is kept where the recording has a real value at that path, so a
-        # value moved to another position still differs (Fable); everywhere else it's dropped like the recording's
+        # value moved to another position still differs (Review); everywhere else it's dropped like the recording's
         if drop_only_where is None:
             return False
         path = original[id(t)]
@@ -336,7 +336,7 @@ def _array_lengths(rec_b: dict) -> dict[str, int]:
 def _past_end(path: str, lengths: dict[str, int], dropped: frozenset = frozenset()) -> bool:
     """`path` sits in an array member at an index the recording's array didn't reach. Inside an array whose recorded
     members include a wholly empty one (`dropped`), the agent's inner indexes may be shifted, so arrays below it
-    aren't judged here (Fable)."""
+    aren't judged here (Review)."""
     for a, _b, k in _index_spans(path):
         prefix = path[:a]
         if prefix in lengths and k >= lengths[prefix]:
@@ -368,7 +368,7 @@ def _empty(v) -> bool:
 
 
 def _norm_body(text: str | None) -> str:
-    """A whole body as compared: line endings and surrounding whitespace don't count (Fable: CRLF vs LF)."""
+    """A whole body as compared: line endings and surrounding whitespace don't count (Review: CRLF vs LF)."""
     return (text or "").replace("\r\n", "\n").lstrip("\ufeff").strip()
 
 
@@ -384,11 +384,11 @@ def _absorb(segs: list[str], rs: list[str], limit: int = 512):
     hashes (`Tape._absorbed`)."""
     extra = len(segs) - len(rs)
     if extra <= 0 or extra > 16 or len(rs) > 128 or not any(PLACEHOLDER_RE.fullmatch(r) for r in rs):
-        return  # a path that deep isn't a recorded route (Fable: recursion at ~500 segments)
+        return  # a path that deep isn't a recorded route (Review: recursion at ~500 segments)
     whole = [bool(PLACEHOLDER_RE.fullmatch(r)) for r in rs]
 
     @functools.cache
-    def can(i: int, j: int) -> bool:  # rs[i:] can take segs[j:] (memoised: no exponential search, Fable J)
+    def can(i: int, j: int) -> bool:  # rs[i:] can take segs[j:] (memoised: no exponential search, review J)
         left = (len(segs) - j) - (len(rs) - i)
         if i == len(rs):
             return j == len(segs)
@@ -520,7 +520,7 @@ class Tape:
             ch = e.get("_tfChain")
             for link in (ch.get("links") or []) if isinstance(ch, dict) else []:
                 # a step on an ignored parameter (a cursor under --ignore-param) isn't typing: those reads are
-                # repeats, served in recorded order (QA r7 Codex 11)
+                # repeats, served in recorded order (QA r7 lead 11)
                 # nor is one on a generated parameter (a cache-buster): those reads are repeats too (QA r8 T3)
                 vol = set(((e.get("_tfVolatile") or {}).get("query")) or [])
                 if isinstance(link, list) and len(link) == 2 and isinstance(link[1], dict) and any(
@@ -563,7 +563,7 @@ class Tape:
             reason = cands[0][1]
         state = "none"
         # A trumanflow.json that trumanflow wrote is a trace too, beside a tape folder's HAR or a bare tape.har given
-        # by path: stripping the HAR bare (and the sidecar's seal) can't skip the seal (QA r10_60, Fable). The fields
+        # by path: stripping the HAR bare (and the sidecar's seal) can't skip the seal (QA r10_60, review). The fields
         # only trumanflow's own record/redact write count; a plain HAR's sidecar (start_url, completeness) doesn't
         # (QA r8_133).
         side_trace = sidecar and _side_trace(meta)
@@ -581,7 +581,7 @@ class Tape:
                 kw["hash_secrets"] = False
         if state != "broken":  # only the seal check turns the tape's checks off, never a flag in the file
             har["log"].pop("_tfUnsealed", None)
-        t = cls(har, os.path.dirname(os.path.realpath(har_path)), **kw)  # attachments beside the real HAR (r13 Fable)
+        t = cls(har, os.path.dirname(os.path.realpath(har_path)), **kw)  # attachments beside the real HAR (r13 review)
         t.meta = meta
         t.seal = state
         t.key, t.key_reason = key, reason
@@ -616,7 +616,7 @@ class Tape:
             q, b = query_values(e["request"]["url"]), recorded_body(e) or {}
             for kind, rec in (("query", q), ("body", b)):
                 for p, v in rec.items():
-                    # a value that is a placeholder in part (an email inside a note) needs its hash too (r13 Fable)
+                    # a value that is a placeholder in part (an email inside a note) needs its hash too (r13 review)
                     if (isinstance(v, str) and PLACEHOLDER_RE.search(v) and p not in (hv.get(kind) or {})
                             and p not in (vol.get(kind) or [])
                             and not generated_by_name(p, kind=kind, repeats=repeated_names(e["request"]["url"]))
@@ -656,12 +656,12 @@ class Tape:
         # (it looked random), so it's always listed under `secrets_not_compared` on a write (#55 Option B, Product Q1)
         if secret_field(path) and not self.hash_secrets and not isinstance(rec_v, bool) \
                 and str(rec_v).strip().lower() not in _CHOICES:  # a form's `true`/`false` too (QA r15_30)
-            return ("skip", "secret")  # a true/false under a secret (`otp.verify`) is a setting: compared (Fable)
+            return ("skip", "secret")  # a true/false under a secret (`otp.verify`) is a setting: compared (Review)
         # Whether a value is generated is decided from the recording (`_tfVolatile`, set at record time), never from
         # the agent's live value: an agent can't make a field generated by sending something random (QA r2 item 1).
         if not secret_field(path) and (
                 path in vol or generated_by_name(path, kind=kind, repeats=repeated_names(e["request"]["url"]))):
-            return ("skip", "generated")  # never a typed secret, also with --hash-secrets (Fable)
+            return ("skip", "generated")  # never a typed secret, also with --hash-secrets (Review)
         if self.seal == "broken" and kind != "query":
             return ("skip", "seal")  # A7.4a: a broken seal turns off every comparison of the tape's own values
         if isinstance(agent_v, str) and PLACEHOLDER_RE.fullmatch(agent_v):
@@ -727,7 +727,7 @@ class Tape:
             if name in agent_q and name in rec_q and rec_origin.get(name) != agent_origin.get(name) \
                     and not ignored(name, self.ignore, both_reps, rec_origin):
                 # the same path from different parameters: a repeat's `tag[1]` vs a literal `tag%5B1%5D`, or a literal
-                # `variables.id` vs a GraphQL variable (r11 Fable 3a, 3b)
+                # `variables.id` vs a GraphQL variable (r11 review 3a, 3b)
                 qdiff.append(name)
                 continue
             if name not in agent_q or name not in rec_q:
@@ -781,7 +781,7 @@ class Tape:
         vdiff, missing, extra = list(pdiff), [], []
         vol_b = (e.get("_tfVolatile") or {}).get("body") or []
 
-        def _off(p):  # `tag[]`, `tags[]` and `tag[1]` are covered by `--ignore-field tag` too (Fable)
+        def _off(p):  # `tag[]`, `tags[]` and `tag[1]` are covered by `--ignore-field tag` too (Review)
             return ignored(p, self.ignore) or ignored(re.sub(r"\[\d*\]", "", p), self.ignore)
         rec_b: dict | None = None
         r_fv: dict = {}
@@ -801,7 +801,7 @@ class Tape:
             agent_unparsed = bool(raw_body) and body_values(raw_body, "") is None and not agent_files
             if rec_unparsed or (rec_b == {} and agent_unparsed):
                 # a body that isn't form, JSON or multipart (XML, plain text) on either side: compared whole, or,
-                # when the tape's copy holds hidden values, listed as not compared. Never a silent pass (#55, Fable)
+                # when the tape's copy holds hidden values, listed as not compared. Never a silent pass (#55, review)
                 if self.seal == "broken":
                     skipped.append(("body", "seal"))
                 elif rec_unparsed and PLACEHOLDER_RE.search(rec_text):
@@ -827,12 +827,12 @@ class Tape:
                 for p in sorted(swapped):
                     if p not in vdiff:
                         vdiff.append(p)
-                # a form field's path from different names: a repeat vs a literal `tag%5B1%5D` (r11 Fable 3a)
+                # a form field's path from different names: a repeat vs a literal `tag%5B1%5D` (r11 review 3a)
                 r_org = body_layout(post.get("text"), post.get("mimeType", ""))[0]
                 a_org = agent_origins or {}
                 # an omitted empty element of a repeat or array (`tag=&tag=x` sent as `tag=x`, a dropped null in a list)
                 # shifts the rest: the agent's values are lined up with the recorded non-empty ones, in order, and each
-                # compared through that recorded path's hash (Fable, #55 refined ruling)
+                # compared through that recorded path's hash (Review, #55 refined ruling)
                 pruned = None
                 if raw_body is not None and _json_text(post.get("text")) and _json_text(raw_body) and (
                         any(_empty(v) for v in rec_b.values()) or any(_empty(v) for v in agent_b.values())):
@@ -880,7 +880,7 @@ class Tape:
                     elif isinstance(r, tuple) and r[1]:
                         skipped.append((rp, r[1]))
                 # an array of a different length: same field names, different values; a missing element the
-                # recording sent empty isn't one (Fable)
+                # recording sent empty isn't one (Review)
                 rec_lengths = _array_lengths(rec_b)
                 for p in sorted((set(agent_b) ^ set(rec_b)) - shifted):
                     if p in rec_b and p not in agent_b and _empty(rec_b[p]):
@@ -894,7 +894,7 @@ class Tape:
                         else:
                             vdiff.append(p)
         # an omitted recorded field counts as a values difference on a write unless the run wouldn't compare it anyway:
-        # ignored (--ignore-field), generated by name, or marked generated at record time (Fable)
+        # ignored (--ignore-field), generated by name, or marked generated at record time (Review)
         # nor when the recording sent it empty (`null`, `""`, `[]`, `{}`): clients drop empty fields (Go `omitempty`,
         # Jackson NON_NULL, JS `undefined`), so leaving one out isn't a different write (#55, refined ruling)
         rec_by_name: dict[str, list] = {}
@@ -928,7 +928,7 @@ class Tape:
     def _absorbed(self, e: dict, segs: list[str]) -> list[str] | None:
         """The agent's segments lined up with `e`'s, where a hidden segment takes several of them: only when every
         such joined value matches that segment's keyed hash, so an unrecorded deeper route (`/files/a/b/c/view`)
-        stays off-script and, of two hidden segments, the split whose hashes match is the one (Fable D, E). With no
+        stays off-script and, of two hidden segments, the split whose hashes match is the one (Review D, E). With no
         key, no hash or a broken seal nothing is absorbed."""
         if self.key is None or self.seal == "broken":
             return None
@@ -964,7 +964,7 @@ class Tape:
         agent_files = body_files(body, mime) if body else []
         agent_file_vals = body_file_values(body, mime) if body else {}
         agent_dup = has_duplicate_keys(body)
-        # per call, passed down, never kept on the tape: the HTTP replay answers requests on threads (Fable race)
+        # per call, passed down, never kept on the tape: the HTTP replay answers requests on threads (Review race)
         agent_origins = body_layout(body, mime)[0] if body else {}
         raw_body = body if isinstance(body, str) else None
         with self._lock:

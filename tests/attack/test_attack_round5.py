@@ -200,8 +200,8 @@ def test_r5_10_no_ime_folding_toward_a_latin_value(tmp_path):
     assert any(u.endswith("q=bobby") for u in offs), r.explain()
 
 
-# ---- 6. Codex leads (read-only hunt on sprint1/eng @ c09c74d), each reproduced as a test --------------------------------------
-# Codex's claims are leads, not findings: a lead counts once its test below fails on the build.
+# ---- 6. leads (read-only hunt on sprint1/eng @ c09c74d), each reproduced as a test --------------------------------------
+# Claims are leads, not findings: a lead counts once its test below fails on the build.
 from contract_kit import fetch_agent, http_agent, needs_chrome, record_cli, run_cli  # noqa: E402
 from driver import write_tape  # noqa: E402
 
@@ -217,7 +217,7 @@ def _http(tmp_path, tape, key, script, *extra, name="run"):
 
 @needs_chrome
 def test_r5_c01_browser_post_with_no_body_is_a_fields_difference(tmp_path):
-    """Codex lead 1. In browser replay a POST with no body passes None to matching, which skips every body check:
+    """Lead 1. In browser replay a POST with no body passes None to matching, which skips every body check:
     the agent's empty POST /cart against a recorded {"quantity":2} matches, even under --strict."""
     url = H + "/"
     tape = write_tape(str(tmp_path / "t"), {"log": {"version": "1.2", "creator": {"name": "qa", "version": "0"}, "pages": [],
@@ -227,7 +227,7 @@ def test_r5_c01_browser_post_with_no_body_is_a_fields_difference(tmp_path):
 
 
 def test_r5_c02_a_netlog_entry_does_not_absorb_a_wrong_foreground_write(tmp_path):
-    """Codex lead 2. A same-URL entry recovered from NetLog (background, no body text) scores better than the
+    """Lead 2. A same-URL entry recovered from NetLog (background, no body text) scores better than the
     foreground one when the agent's values differ, so the wrong write is served as 'background' and MATCHES."""
     bg = entry(method="POST", url=H + "/save", body="", mime="application/json", rtype="Ping")
     bg["_tfFrom"] = "netlog"
@@ -239,7 +239,7 @@ def test_r5_c02_a_netlog_entry_does_not_absorb_a_wrong_foreground_write(tmp_path
 
 
 def test_r5_c03_ignore_param_in_a_body_is_skipped_and_listed(tmp_path):
-    """Codex lead 3, rejected by the contract. Codex said --ignore-param should not skip the body field `quantity`.
+    """Lead 3, rejected by the contract. The lead said --ignore-param should not skip the body field `quantity`.
     AC 12 says `--ignore-param` names "in a query or body cause no divergence. Body ones are listed in
     values_skipped." So this is a guard for AC 12: no divergence, and `quantity` listed as skipped."""
     tape, key = redact(tmp_path, _timed([page("/a"), _post("/cart", {"quantity": 2})], [0, 3]))
@@ -250,7 +250,7 @@ def test_r5_c03_ignore_param_in_a_body_is_skipped_and_listed(tmp_path):
 
 
 def test_r5_c04_a_dotted_key_is_not_a_nested_field(tmp_path):
-    """Codex lead 4. {"shipping.zone": "west"} and {"shipping": {"zone": "west"}} flatten to the same path."""
+    """Lead 4. {"shipping.zone": "west"} and {"shipping": {"zone": "west"}} flatten to the same path."""
     tape, key = redact(tmp_path, _timed([page("/a"), _post("/ship", {"shipping": {"zone": "west"}})], [0, 3]))
     r = _http(tmp_path, tape, key, [{"method": "GET", "path": "/a"}, {"method": "POST", "path": "/ship", "json": {"shipping.zone": "west"}}],
               "--fail-on", "fields,values")
@@ -258,7 +258,7 @@ def test_r5_c04_a_dotted_key_is_not_a_nested_field(tmp_path):
 
 
 def test_r5_c05_decimals_are_compared_exactly(tmp_path):
-    """Codex lead 5. JSON numbers are parsed as floats, so 25.000000000000001 and 25 compare equal. The contract says
+    """Lead 5. JSON numbers are parsed as floats, so 25.000000000000001 and 25 compare equal. The contract says
     exact decimals."""
     raw = tmp_path / "raw.har"
     e = entry(method="POST", url=H + "/pay", post='{"amount":25.000000000000001}', post_mime="application/json",
@@ -272,7 +272,7 @@ def test_r5_c05_decimals_are_compared_exactly(tmp_path):
 
 
 def test_r5_c06_two_rewritten_path_tokens_are_two_steps(tmp_path):
-    """Codex lead 6. POST /reset/<tokenA> and POST /reset/<tokenB> are both rewritten; their step keys collapse to
+    """Lead 6. POST /reset/<tokenA> and POST /reset/<tokenB> are both rewritten; their step keys collapse to
     /reset/*, so an agent that makes only the first misses nothing."""
     a, b = "Kq8Zx3Lm7Vb2Nw9Rt4YsQe5H", "Pq2Hd7Jk4Mn9Bc3Xv6WzLr8T"
     es = _timed([page("/a"), _post(f"/reset/{a}", {"ok": 1}), _post(f"/reset/{b}", {"ok": 1})], [0, 3, 6])
@@ -283,7 +283,7 @@ def test_r5_c06_two_rewritten_path_tokens_are_two_steps(tmp_path):
 
 
 def test_r5_c07_http_replay_reports_extension_methods(tmp_path):
-    """Codex lead 7. The HTTP replay handles only GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS; PROPFIND gets the server's
+    """Lead 7. The HTTP replay handles only GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS; PROPFIND gets the server's
     own 501 and never reaches the report, so it isn't off-script."""
     tape, key = redact(tmp_path, _timed([page("/catalog")], [0]))
     r = _http(tmp_path, tape, key, [{"method": "GET", "path": "/catalog"}, {"method": "PROPFIND", "path": "/catalog"}],
@@ -292,7 +292,7 @@ def test_r5_c07_http_replay_reports_extension_methods(tmp_path):
 
 
 def test_r5_c08_a_missed_step_does_not_mask_a_reorder(tmp_path):
-    """Codex lead 8. Recorded /a, /b, /c (sequential). The agent makes /c, then /b, and never /a. The /c mark turns
+    """Lead 8. Recorded /a, /b, /c (sequential). The agent makes /c, then /b, and never /a. The /c mark turns
     into `missed` (for /a), and the /c-before-/b reorder is lost: --fail-on order exits 0."""
     es = _timed([page("/p"), _post("/a", {"x": 1}), _post("/b", {"x": 1}), _post("/c", {"x": 1})], [0, 3, 6, 9])
     tape, key = redact(tmp_path, es)
@@ -302,7 +302,7 @@ def test_r5_c08_a_missed_step_does_not_mask_a_reorder(tmp_path):
 
 
 def test_r5_c09_loose_query_does_not_bypass_strict(tmp_path):
-    """Codex lead 9. With --loose-query and --strict together, a POST whose query and body both differ is served
+    """Lead 9. With --loose-query and --strict together, a POST whose query and body both differ is served
     (loose query) and the strict value check is skipped."""
     tape, key = redact(tmp_path, _timed([page("/a"), entry(method="POST", url=H + "/cart?view=full", post='{"sku":"A"}',
                                                           post_mime="application/json", body='{"ok":true}', mime="application/json",
@@ -314,7 +314,7 @@ def test_r5_c09_loose_query_does_not_bypass_strict(tmp_path):
 
 
 def test_r5_c10_ime_after_backspaced_extra_letters_folds(tmp_path):
-    """Flipped by #90 (AC 46; was Codex lead 10 on A4.1b): nihaoxx -> nihaox -> nihao -> 你好 is deletions then an
+    """Flipped by #90 (AC 46; was lead 10 on A4.1b): nihaoxx -> nihaox -> nihao -> 你好 is deletions then an
     IME conversion. None is a prefix of the on-tape `你好`, so all three are off-script, reason `query`."""
     vals = ["nihaoxx", "nihaox", "nihao", "你好"]
     tape, key = _user_tape(tmp_path, "你好")
@@ -324,7 +324,7 @@ def test_r5_c10_ime_after_backspaced_extra_letters_folds(tmp_path):
 
 
 def test_r5_c11_redacting_a_numeric_credential_keeps_json_valid(tmp_path):
-    """Codex lead 11. A numeric credential in a JSON response ({"otp": 472913}) is replaced by an unquoted placeholder,
+    """Lead 11. A numeric credential in a JSON response ({"otp": 472913}) is replaced by an unquoted placeholder,
     so the response no longer parses and the page's next request never happens on replay."""
     tape, key = redact(tmp_path, _timed([entry(url=H + "/api/otp", body='{"otp":472913,"ok":true}', mime="application/json",
                                                rtype="Fetch")], [0]))
@@ -336,7 +336,7 @@ def test_r5_c11_redacting_a_numeric_credential_keeps_json_valid(tmp_path):
 
 @needs_chrome
 def test_r5_c12_start_url_credential_is_not_in_the_sidecar(tmp_path):
-    """Codex lead 12. `record --start-url` with a reset token in the URL: the token is redacted in tape.har but kept raw
+    """Lead 12. `record --start-url` with a reset token in the URL: the token is redacted in tape.har but kept raw
     in trumanflow.json (start_url), which `run` then prints."""
     from contract_site import ContractSite
     site = ContractSite().start()
@@ -357,7 +357,7 @@ def test_r5_c12_start_url_credential_is_not_in_the_sidecar(tmp_path):
 
 
 def test_r5_c13_ascii_unicode_escapes_of_a_credential_are_redacted(tmp_path):
-    """Codex lead 13. A collected credential echoed in JSON with its ASCII letters as \\uXXXX escapes survives: the
+    """Lead 13. A collected credential echoed in JSON with its ASCII letters as \\uXXXX escapes survives: the
     escape variants only escape non-ASCII characters."""
     pw = "Zq8xPw7Lm2"
     esc = "".join(f"\\u{ord(c):04x}" for c in pw)  # \u005a\u0071...: ASCII letters as JSON escapes
@@ -369,7 +369,7 @@ def test_r5_c13_ascii_unicode_escapes_of_a_credential_are_redacted(tmp_path):
 
 @needs_chrome
 def test_r5_c14_a_crashed_browser_is_a_replay_error(tmp_path):
-    """Codex lead 14. Chrome crashes after the last matched request and the agent exits 0: with no CDP command pending,
+    """Lead 14. Chrome crashes after the last matched request and the agent exits 0: with no CDP command pending,
     the dropped connection never becomes a replay error, so the run can say MATCHED and exit 0."""
     url = H + "/"
     tape = write_tape(str(tmp_path / "t"), {"log": {"version": "1.2", "creator": {"name": "qa", "version": "0"}, "pages": [],
@@ -381,7 +381,7 @@ def test_r5_c14_a_crashed_browser_is_a_replay_error(tmp_path):
 
 
 def test_r5_c15_a_report_write_error_keeps_the_divergence_exit(tmp_path):
-    """Codex lead 15. With --fail-on missed and a missed step, the run computes exit 1; --report pointing at a
+    """Lead 15. With --fail-on missed and a missed step, the run computes exit 1; --report pointing at a
     directory then raises and the CLI exits 2. Precedence is 3 > 1 > 2."""
     es = _timed([page("/a"), _post("/b", {"x": 1})], [0, 3])
     tape, key = redact(tmp_path, es)

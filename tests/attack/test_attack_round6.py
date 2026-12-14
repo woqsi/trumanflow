@@ -393,7 +393,7 @@ _Q_IGN: dict[str, dict] = {}
 
 @pytest.mark.parametrize("param", ["city", "name"])
 def test_r6_09_ignore_param_on_a_counter_gives_the_same_result_as_q(tmp_path, param):
-    """A5.1 x `--ignore-param`, from a Codex lead on 0f8b0ff (saved chain marks vs replay-time options), reproduced
+    """A5.1 x `--ignore-param`, from a lead on 0f8b0ff (saved chain marks vs replay-time options), reproduced
     here. Many lookups send a request counter with each keystroke (`?city=b&n=1`, `?city=bo&n=2` ...), and the README
     says to pass `--ignore-param` for it. The chain marks are worked out at redact time, without the run's
     `--ignore-param`, when two parameters change per keystroke, so nothing is marked. At replay the counter is
@@ -682,7 +682,7 @@ def test_r6_34_a_crash_under_the_browser_command_is_a_replay_error(tmp_path):
 
 @needs_chrome
 def test_r6_36_the_browser_command_does_not_print_a_start_url_token(tmp_path):
-    """Antigravity lead 10A, item 3's fix: `trumanflow browser TAPE --start-url URL` prints `Opened URL` as given,
+    """Lead 10A, item 3's fix: `trumanflow browser TAPE --start-url URL` prints `Opened URL` as given,
     so a reset or magic-link token in the URL lands in the terminal or CI log."""
     import signal
     import subprocess
@@ -859,7 +859,7 @@ def test_r6_45_numeric_credentials_are_redacted_and_json_stays_valid(tmp_path, b
 
 # ==== QA item 11: reorder with a missed step in the middle ======================================================================
 def test_r6_46_reorder_after_a_missed_step_in_the_middle(tmp_path):
-    """Item 11 (round-5 Codex lead 8), another shape: recorded /a, /b, /c, /d. The agent makes /a, /d, /c, never /b."""
+    """Item 11 (round-5 lead 8), another shape: recorded /a, /b, /c, /d. The agent makes /a, /d, /c, never /b."""
     es = _timed([page("/p")] + [_post(f"/{x}", {"x": 1}) for x in "abcd"], [0, 3, 6, 9, 12])
     tape, key = redact(tmp_path, es)
     script = [{"method": "GET", "path": "/p"}] + [{"method": "POST", "path": f"/{x}", "json": {"x": 1}} for x in "adc"]
@@ -934,8 +934,8 @@ def test_r6_51_device_flow_code_in_other_spellings(tmp_path, field, kind):
     assert code not in _tape_text(tape), f"the {field} value survives in the tape"
 
 
-# ==== Antigravity leads on 0f8b0ff (read-only hunt on a scratch copy), each reproduced as a test ===================================
-# Antigravity's claims are leads, not findings: a lead counts once its test below fails on the build.
+# ==== Leads on 0f8b0ff (read-only hunt on a scratch copy), each reproduced as a test ===================================
+# Claims are leads, not findings: a lead counts once its test below fails on the build.
 def test_r6_60_placeholder_numbers_that_prefix_each_other_are_not_typing(tmp_path):
     """Lead 4A. On the recorded side the diff still builds chains from redacted URLs, where `tfredacted-field-1` is a
     prefix of `tfredacted-field-10`. A person compares two cities: `?city=ann`, eight other personal reads on another

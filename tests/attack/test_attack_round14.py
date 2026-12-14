@@ -165,7 +165,7 @@ def test_r14_31_a_mixed_type_multiset_body(tmp_path, agent, want):
     assert r.rc == want and not traceback_in(r.stdout + r.stderr), f"exit {r.rc}, wanted {want}\n{r.explain()}"
 
 
-# ==== Antigravity leads on 98d2292 (one read-only pass on a scratch copy, 9 Dec 21:3x; each counts only as reproduced) ====
+# ==== Leads on 98d2292 (one read-only pass on a scratch copy, 9 Dec 21:3x; each counts only as reproduced) ====
 def _values(tape):
     h = json.loads(_tape_text(tape))
     return [e.get("_tfValues") or {} for e in h["log"]["entries"]]
@@ -174,7 +174,7 @@ def _values(tape):
 @pytest.mark.parametrize("body", [{"password": {"first": SECRET, "second": SECRET}}, {"reg": {"plainPassword": {"first": SECRET}}},
                                   {"password": [{"first": SECRET}]}], ids=["object", "deep-object", "list-of-objects"])
 def test_r14_40_a_nested_credential_isnt_hashed_without_hash_secrets(tmp_path, body):
-    """Antigravity 1 (AC 30): a credential has no `_tfValues` entry unless `--hash-secrets` (a keyed hash of a short
+    """Lead 1 (AC 30): a credential has no `_tfValues` entry unless `--hash-secrets` (a keyed hash of a short
     password can be brute-forced). A value nested under a credential key reads by its leaf (`first`) and is hashed."""
     tape, key = redact(tmp_path, _timed([page("/a"), _post_json("/account", body)], [0, 3]))
     hashed = [p for v in _values(tape) for p in (v.get("body") or {})]
@@ -183,7 +183,7 @@ def test_r14_40_a_nested_credential_isnt_hashed_without_hash_secrets(tmp_path, b
 
 @pytest.mark.parametrize("how", ["form-user-password-confirm", "query-user-pin-value", "multipart-dotted"])
 def test_r14_41_a_dotted_credential_parent_with_an_echo(tmp_path, how):
-    """Antigravity 2: dotted names with a credential in the middle (`user.password.confirm`, `user.pin.value`) in a form,
+    """Lead 2: dotted names with a credential in the middle (`user.password.confirm`, `user.pin.value`) in a form,
     a query or a multipart body, echoed in the next page: the value is on neither."""
     if how == "form-user-password-confirm":
         e = entry(method="POST", url=H + "/register", post=f"user.password.confirm={SECRET}", body="{}", mime="application/json", rtype="Fetch")
@@ -200,7 +200,7 @@ def test_r14_41_a_dotted_credential_parent_with_an_echo(tmp_path, how):
 
 @pytest.mark.parametrize("how", ["query-access-key", "json-private-key"])
 def test_r14_42_hyphenated_key_names_are_credentials(tmp_path, how):
-    """Antigravity 3: `access_key`, `accesskey`, `private_key` are credentials, but `access-key` and `private-key`
+    """Lead 3: `access_key`, `accesskey`, `private_key` are credentials, but `access-key` and `private-key`
     (hyphenated, as some APIs and HTML forms write them) aren't: the value stays on the tape."""
     secret = "MyRawSecretKey1234"
     if how == "query-access-key":
@@ -213,7 +213,7 @@ def test_r14_42_hyphenated_key_names_are_credentials(tmp_path, how):
 
 
 def test_r14_43_scan_finds_a_nested_credential(tmp_path):
-    """Antigravity 4 (AC 31): `scan` reports a credential-named value in JSON; nested under the credential key
+    """Lead 4 (AC 31): `scan` reports a credential-named value in JSON; nested under the credential key
     (`{"password": {"first": …}}`) it reads only the leaf name and reports nothing."""
     raw = tmp_path / "raw.har"
     raw.write_text(json.dumps(mkhar(*_timed([page("/a"), _post_json("/account", {"password": {"first": SECRET}})], [0, 3]))))
@@ -225,7 +225,7 @@ def test_r14_43_scan_finds_a_nested_credential(tmp_path):
 @pytest.mark.parametrize("field,post", [("user[notes]", "user[notes][0]={s}&x=1"), ("user[notes]", "user[notes][first]={s}&x=1"),
                                         ("notes", None)], ids=["nested-index", "nested-name", "json-list"])
 def test_r14_44_redact_field_covers_what_is_under_it(tmp_path, field, post):
-    """Antigravity 5: `--redact-field NAME` makes the field secret everywhere, including the values under it: a form
+    """Lead 5: `--redact-field NAME` makes the field secret everywhere, including the values under it: a form
     `user[notes][0]` or `user[notes][first]` under `--redact-field user[notes]`, and a JSON list under `--redact-field notes`."""
     s = "Zq7Secret1Note"
     if post:
@@ -238,7 +238,7 @@ def test_r14_44_redact_field_covers_what_is_under_it(tmp_path, field, post):
 
 
 def test_r14_45_ignore_field_takes_a_bracketed_name(tmp_path):
-    """Antigravity 6: the report's own hint (`--ignore-field NAME`) for a form field `user[notes]` doesn't work: the
+    """Lead 6: the report's own hint (`--ignore-field NAME`) for a form field `user[notes]` doesn't work: the
     option is parsed to `user["notes"]` and never matches the wire name, so the difference stays (false FAIL)."""
     tape, key = redact(tmp_path, _timed([page("/a"), entry(method="POST", url=H + "/f", post="user%5Bnotes%5D=first&x=1", body="{}", mime="application/json", rtype="Fetch")], [0, 3]))
     r = run(tmp_path, tape, [{"method": "GET", "path": "/a"}, {"method": "POST", "path": "/f", "form": {"user[notes]": "second", "x": "1"}}],
@@ -247,7 +247,7 @@ def test_r14_45_ignore_field_takes_a_bracketed_name(tmp_path):
 
 
 def test_r14_46_redact_field_on_graphql_variables(tmp_path):
-    """Antigravity 7: `--redact-field variables.notes` on a GraphQL GET (`variables={"notes": …}`): the walk inside
+    """Lead 7: `--redact-field variables.notes` on a GraphQL GET (`variables={"notes": …}`): the walk inside
     `variables` uses an empty prefix, so the field's name never matches and the value stays on the tape."""
     s = "TopSecretNote123"
     q = "operationName=Q&variables=" + __import__("urllib.parse").parse.quote(json.dumps({"notes": s}))
@@ -257,7 +257,7 @@ def test_r14_46_redact_field_on_graphql_variables(tmp_path):
 
 
 def test_r14_47_a_reset_email_resealed_with_a_new_key(tmp_path):
-    """Antigravity 8 (README: a reseal with another key drops value hashes, and a run that needs values exits 2): an
+    """Lead 8 (README: a reseal with another key drops value hashes, and a run that needs values exits 2): an
     email after `/reset/` is re-hidden on reseal as if the placeholder text were the secret, and hashed. Then an
     identical agent gets a values difference, and values read as checked."""
     raw = tmp_path / "raw.har"
@@ -271,7 +271,7 @@ def test_r14_47_a_reset_email_resealed_with_a_new_key(tmp_path):
 
 
 def test_r14_48_a_secret_with_a_slash_in_a_path_replays(tmp_path):
-    """Antigravity 9: a token holding `/` (`Abc123xyz9Q/Def456uvw8Z`) used as path segments is hidden as one placeholder,
+    """Lead 9: a token holding `/` (`Abc123xyz9Q/Def456uvw8Z`) used as path segments is hidden as one placeholder,
     so the tape's path has fewer segments than the agent's identical URL: `unknown-path`, a false FAIL."""
     tok = "Abc123xyz9Q/Def456uvw8Z"
     es = _timed([page("/a"), entry(method="POST", url=H + "/login", post="user=ann", body=json.dumps({"token": tok}), mime="application/json", rtype="Fetch"),

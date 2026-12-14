@@ -1,4 +1,4 @@
-"""QA round 13 (woqsi/ops#57) on c69cac7: the Antigravity leads, closed as classes. No Chrome."""
+"""QA round 13 (woqsi/ops#57) on c69cac7: the leads, closed as classes. No Chrome."""
 
 import json
 import os
@@ -117,7 +117,7 @@ def test_scan_json_stdout_is_json_and_the_summary_is_on_stderr(tmp_path):
     assert isinstance(found, list) and found and "finding(s)" in cp.stderr
 
 
-# ---- Fable class check of c69cac7..fa1524b --------------------------------------------------------------------------
+# ---- Review class check of c69cac7..fa1524b --------------------------------------------------------------------------
 def test_f1_a_value_hidden_in_part_without_its_hash_means_values_arent_checked(tmp_path):
     from trumanflow.record import redact_into
     h = har(get(f"{B}/a", 0), at(entry("POST", f"{B}/pay", post=J({"memo": "pay jane.doe@acme-corp.io now"}),

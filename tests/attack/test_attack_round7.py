@@ -404,8 +404,8 @@ def test_r7_42_a_recorded_number_with_a_huge_exponent_redacts_fast(tmp_path):
     assert took < 30, f"redacting a huge exponent took {took:.0f} s"
 
 
-# ==== Antigravity leads on 60cf1ed (read-only hunt on a scratch copy), each reproduced as a test ===================================
-# Antigravity's claims are leads, not findings: a lead counts once its test below fails on the build.
+# ==== Leads on 60cf1ed (read-only hunt on a scratch copy), each reproduced as a test ===================================
+# Claims are leads, not findings: a lead counts once its test below fails on the build.
 def _j(path, obj, method="POST"):
     return {"method": method, "path": path, "json": obj}
 
@@ -807,12 +807,12 @@ def test_r7_80_the_final_line_says_the_checks_are_off(tmp_path):
     assert "seal" in last.lower(), f"the final line doesn't say the seal failed: {last!r}"
 
 
-# ==== Codex leads on a6cf537 (read-only hunt, after its 11:17 PM reset), each reproduced as a test ===============================
-# Codex's claims are leads, not findings: a lead counts once its test below fails on the build. Under #90, Codex's
+# ==== Leads on a6cf537 (read-only hunt, after its 11:17 PM reset), each reproduced as a test ===============================
+# Claims are leads, not findings: a lead counts once its test below fails on the build. Under #90, the leads'
 # item 7 (branches before an IME step) is moot on the agent side; items 9 and 10 are recorded-side false FAILs on reads,
 # accepted and documented (#90 section 3); item 8 is r7_06.
 def test_r7_90_re_redacting_with_a_new_redact_field_keeps_two_writes_apart(tmp_path):
-    """Codex 1: a second `redact` pass with `--redact-field dest` gives `east` the placeholder the first pass gave
+    """Lead 1: a second `redact` pass with `--redact-field dest` gives `east` the placeholder the first pass gave
     `west` (collected as the session token's value), so the two order writes share a step key: an agent that only
     places the `east` order passes `--fail-on missed`."""
     from contract_kit import tf
@@ -832,7 +832,7 @@ def test_r7_90_re_redacting_with_a_new_redact_field_keeps_two_writes_apart(tmp_p
 
 
 def test_r7_91_a_chain_that_changes_two_parameters_isnt_one_chain(tmp_path):
-    """Codex 2: the person's `q=a&tab=x`, `q=ab&tab=x`, `q=ab&tab=xy` (quick). Each pair changes one parameter, but
+    """Lead 2: the person's `q=a&tab=x`, `q=ab&tab=x`, `q=ab&tab=xy` (quick). Each pair changes one parameter, but
     the chain as a whole changes two: A1.6d's one varying parameter. Only the last read made by the agent: the first
     two are required (missed)."""
     es = _timed([page("/a")] + [entry(url=H + f"/api/s?q={q}&tab={t}", body="{}", mime="application/json", rtype="Fetch")
@@ -843,7 +843,7 @@ def test_r7_91_a_chain_that_changes_two_parameters_isnt_one_chain(tmp_path):
 
 
 def test_r7_92_reads_on_different_hidden_paths_are_not_one_chain(tmp_path):
-    """Codex 3: three quick reads on `/invite/<code>` with three different codes (each hidden as its own placeholder)
+    """Lead 3: three quick reads on `/invite/<code>` with three different codes (each hidden as its own placeholder)
     and `q=a`, `ab`, `abc`. The chain builder turns all placeholders into one wildcard, so they look like one path:
     an agent that opens only the third invite passes. A1.6d needs one path."""
     codes = ["Kq8Zx3Lm7Vb2", "Pq2Hd7Jk4Mn9", "Wz6Tr1Yc8Bn5"]
@@ -855,7 +855,7 @@ def test_r7_92_reads_on_different_hidden_paths_are_not_one_chain(tmp_path):
 
 
 def test_r7_93_an_identical_retry_is_not_a_third_member(tmp_path):
-    """Codex 4: the person read `id=1` twice (a retry) and then `id=12`, a second apart. Identical repeats are one
+    """Lead 4: the person read `id=1` twice (a retry) and then `id=12`, a second apart. Identical repeats are one
     step, so this is the two-value sequence `1 -> 12`, which A1.6d doesn't fold: the first lookup is required."""
     es = _timed([page("/a")] + [entry(url=H + f"/item?id={v}", body="{}", mime="application/json", rtype="Fetch") for v in ("1", "1", "12")],
                 [0, 3, 4, 5])
@@ -865,7 +865,7 @@ def test_r7_93_an_identical_retry_is_not_a_third_member(tmp_path):
 
 
 def test_r7_94_graphql_variables_compare_exact_decimals(tmp_path):
-    """Codex 5: a GraphQL GET's `variables` are parsed as floats, so `1.0000000000000000000000000001` and `...2` are
+    """Lead 5: a GraphQL GET's `variables` are parsed as floats, so `1.0000000000000000000000000001` and `...2` are
     the same query. PRODUCT.md: exact decimals."""
     def g(d):
         return "/graphql?query=" + quote("query P($amount:Float){p(amount:$amount)}") + "&variables=" + quote('{"amount":1.000000000000000000000000000' + d + '}')
@@ -876,7 +876,7 @@ def test_r7_94_graphql_variables_compare_exact_decimals(tmp_path):
 
 
 def test_r7_95_a_literal_key_with_an_index_is_its_own_field(tmp_path):
-    """Codex 6: `{"quantity[1]": 1}` vs `{"quantity[2]": 1}`: the index normalisation strips the digits inside the
+    """Lead 6: `{"quantity[1]": 1}` vs `{"quantity[2]": 1}`: the index normalisation strips the digits inside the
     quoted literal key, so `--fail-on fields` exits 0. These are two different field names."""
     tape, key = redact(tmp_path, _timed([page("/a"), _post("/cart", {"quantity[1]": 1})], [0, 3]))
     r = run(tmp_path, tape, [{"method": "GET", "path": "/a"}, {"method": "POST", "path": "/cart", "json": {"quantity[2]": 1}}],
@@ -885,7 +885,7 @@ def test_r7_95_a_literal_key_with_an_index_is_its_own_field(tmp_path):
 
 
 def test_r7_96_ignored_cursor_polls_keep_their_recorded_order(tmp_path):
-    """Codex 11: `/poll?since=1000` then `/poll?since=10000`, 3 s apart, with different bodies. With `--ignore-param
+    """Lead 11: `/poll?since=1000` then `/poll?since=10000`, 3 s apart, with different bodies. With `--ignore-param
     since` the two are repeats and are served in recorded order (README), but the stored prefix mark (`1000` is a
     prefix of `10000`) makes the replay serve the second body first."""
     es = _timed([page("/a"), entry(url=H + "/poll?since=1000", body='{"page":1}', mime="application/json", rtype="Fetch"),
@@ -898,7 +898,7 @@ def test_r7_96_ignored_cursor_polls_keep_their_recorded_order(tmp_path):
 
 
 def test_r7_97_a_plus_encoded_parameter_name_is_still_hidden_in_links(tmp_path):
-    """Codex 13: `?user+name=Testville` (a personal name written with `+` for the space) is hidden in the request,
+    """Lead 13: `?user+name=Testville` (a personal name written with `+` for the space) is hidden in the request,
     but the results page's link with the same `user+name=Testville` keeps the value."""
     es = _timed([page("/a"), entry(url=H + "/suggest?user+name=Testville", body="<!doctype html><a href='/suggest?user+name=Testville&amp;p=2'>n</a>",
                                    rtype="Document")], [0, 2])
@@ -908,7 +908,7 @@ def test_r7_97_a_plus_encoded_parameter_name_is_still_hidden_in_links(tmp_path):
 
 @needs_chrome_r7
 def test_r7_98_a_crash_while_the_agent_waits_is_reported(tmp_path):
-    """Codex 14: `run` checks Chrome only after the agent exits. An agent that crashes the replay browser and then
+    """Lead 14: `run` checks Chrome only after the agent exits. An agent that crashes the replay browser and then
     waits (here 60 s) for an event that never comes keeps the run hanging; with no `--timeout`, forever. A crashed
     replay Chrome should end the run as a replay error (exit 3) without waiting for the agent."""
     import subprocess

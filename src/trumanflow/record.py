@@ -81,7 +81,7 @@ def _report_urls(o):
 def _scrub_report_urls(o, r, learned: bool = False):
     """The completeness report's URLs (requests NetLog saw that may not be on the tape) are redacted by the rules a
     URL on the tape gets: their own secrets are found first (`?token=`, `/reset/<code>`, `#access_token=`), then
-    every URL is scrubbed (r11 Fable 4e)."""
+    every URL is scrubbed (r11 review 4e)."""
     if not learned:
         for u in _report_urls(o):
             try:
@@ -134,7 +134,7 @@ def redact_into(har: dict, meta: dict, *, redact: bool, keep_fields=(), redact_f
                 break
         if old_key is not None and old_id:
             meta["tape_id"] = old_id
-            if hash_secrets is None:  # not given: what the verified seal says, never the unsealed sidecar (r11 Fable)
+            if hash_secrets is None:  # not given: what the verified seal says, never the unsealed sidecar (r11 review)
                 hash_secrets = bool(log.get("_tfHashSecrets"))
             if (log.get("_tfSeal") or {}).get("v") == 2:  # version 2 didn't cover every mark: keep only those it did
                 for e in log["entries"]:
@@ -142,7 +142,7 @@ def redact_into(har: dict, meta: dict, *, redact: bool, keep_fields=(), redact_f
                         e.pop(f, None)
         else:
             dropped = 0
-            for e in log["entries"]:  # every mark trumanflow wrote, how a request was found included (Fable S2)
+            for e in log["entries"]:  # every mark trumanflow wrote, how a request was found included (Review S2)
                 for f in [f for f in e if isinstance(f, str) and f.startswith("_tf")]:
                     if f != "_tfStart":
                         dropped += 1
@@ -195,7 +195,7 @@ def redact_into(har: dict, meta: dict, *, redact: bool, keep_fields=(), redact_f
                         cur[kind] = sorted(set(cur.get(kind) or []) | set(paths))
         counts = r.summary()
         # the completeness report's URLs too: trumanflow.json is committed with the tape, and `check` and `record`
-        # print them (r11 Fable, class 4)
+        # print them (r11 review, class 4)
         _scrub_report_urls(meta.get("completeness"), r)
         if start:  # the sidecar is committed with the tape: its start URL is redacted like the tape (QA r5 item 3)
             meta["start_url"] = r.extra_scrubbed[0]

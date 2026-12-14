@@ -436,7 +436,7 @@ def test_r10_61_a_lookalike_of_a_safe_email_domain_is_hidden(tmp_path, addr):
     assert addr not in _tape_text(tape), f"{addr} is kept as a safe address"
 
 
-# ==== Codex leads on a77b35d (one read-only hunt, 15:27; each counts only as reproduced here) ==========================
+# ==== Leads on a77b35d (one read-only hunt, 15:27; each counts only as reproduced here) ==========================
 _K1 = "6b" * 32  # a made-up key: 64 hex characters
 
 
@@ -469,7 +469,7 @@ def _reseal(tape, keyf):
 
 
 def test_r10_62_a_sealed_sidecar_beside_an_unrelated_har_is_broken(tmp_path):
-    """Codex 1 (with N1, `r10_60`): a valid trumanflow.json next to a DevTools HAR with no trumanflow marks loads as
+    """Lead 1 (with N1, `r10_60`): a valid trumanflow.json next to a DevTools HAR with no trumanflow marks loads as
     a plain HAR and gives a verdict. The sidecar's seal is trumanflow's trace: exit 2."""
     from driver import har as mkhar
     tape, key = _transfer_tape(tmp_path)
@@ -480,7 +480,7 @@ def test_r10_62_a_sealed_sidecar_beside_an_unrelated_har_is_broken(tmp_path):
 
 
 def test_r10_70_an_allowlisted_response_edit_changes_a_comparison_on_a_no_redact_tape(tmp_path):
-    """Codex 2 (A7.5 A): a --no-redact tape with no generated-value marks is annotated again at run time, from the
+    """Lead 2 (A7.5 A): a --no-redact tape with no generated-value marks is annotated again at run time, from the
     response text, which the allowlist leaves unsealed. A UUID the page showed (`/lookup?item=<A>`) is compared;
     take it out of the page text (seal holds) and `item` becomes generated: `item=<B>` matches."""
     a, b = "3f2b8c1e-9d4a-4e7b-8a6f-1c2d3e4f5a6b", "7c9e1a2b-3d4f-4a5b-8c6d-9e0f1a2b3c4d"
@@ -499,7 +499,7 @@ def test_r10_70_an_allowlisted_response_edit_changes_a_comparison_on_a_no_redact
 
 
 def test_r10_71_a_literal_bracket_key_beside_repeated_cache_busters_is_compared(tmp_path):
-    """Codex 3: `?ts=1&ts=2&ts%5B9%5D=red`: two `ts` repeats are generated, but `ts[9]` is a literal key of its own.
+    """Lead 3: `?ts=1&ts=2&ts%5B9%5D=red`: two `ts` repeats are generated, but `ts[9]` is a literal key of its own.
     The repeat rule treats every `ts[N]` as a repeat, so `ts[9]=blue` matches."""
     es = _timed([page("/a"), entry(method="POST", url=H + "/select?ts=1&ts=2&ts%5B9%5D=red", post="{}", post_mime="application/json",
                                    body='{"ok":1}', mime="application/json", rtype="Fetch")], [0, 3])
@@ -510,7 +510,7 @@ def test_r10_71_a_literal_bracket_key_beside_repeated_cache_busters_is_compared(
 
 
 def test_r10_72_no_redact_with_hash_secrets_compares_secrets(tmp_path):
-    """Codex 4: `record --no-redact --hash-secrets`: the sealed `_tfHashSecrets` is written as false, overriding the
+    """Lead 4: `record --no-redact --hash-secrets`: the sealed `_tfHashSecrets` is written as false, overriding the
     option, so a PIN on the tape isn't compared."""
     es = _timed([page("/a"), entry(method="POST", url=H + "/demo", post='{"pin":"1234"}', post_mime="application/json",
                                    body='{"ok":1}', mime="application/json", rtype="Fetch")], [0, 3])
@@ -520,7 +520,7 @@ def test_r10_72_no_redact_with_hash_secrets_compares_secrets(tmp_path):
 
 
 def test_r10_73_a_respelled_body_size_keeps_the_seal_and_the_behaviour(tmp_path):
-    """Codex 5: the seal compares numbers by value, so `bodySize: 1` → `1.0` keeps it; the tape must then behave the
+    """Lead 5: the seal compares numbers by value, so `bodySize: 1` → `1.0` keeps it; the tape must then behave the
     same. `recorded_body` checks `isinstance(size, int)`, so a NetLog write with no postData becomes "no body" and
     the agent's write is answered and classified differently."""
     es = _timed([page("/a"),
@@ -548,7 +548,7 @@ def test_r10_73_a_respelled_body_size_keeps_the_seal_and_the_behaviour(tmp_path)
 
 
 def test_r10_74_entry_order_doesnt_change_the_http_replay_origin(tmp_path):
-    """Codex 6: the seal leaves the entries' order free (QA r8 N7), but HTTP replay picks its first origin from the
+    """Lead 6: the seal leaves the entries' order free (QA r8 N7), but HTTP replay picks its first origin from the
     array order. Two documents on two origins, no start URL: swapped, `/` maps to the other origin and one is missed."""
     es = _timed([entry(url="https://a.fixture.invalid/", body="<!doctype html><p>A</p>", rtype="Document"),
                  entry(url="https://b.fixture.invalid/", body="<!doctype html><p>B</p>", rtype="Document")], [0, 3])
@@ -568,7 +568,7 @@ def test_r10_74_entry_order_doesnt_change_the_http_replay_origin(tmp_path):
 
 
 def test_r10_75_an_identical_agent_replays_a_redacted_jsessionid_path(tmp_path):
-    """Codex 7 (bug 9's fix): `/cart;jsessionid=<hex>` is redacted inside the segment, but replay only recognises a
+    """Lead 7 (bug 9's fix): `/cart;jsessionid=<hex>` is redacted inside the segment, but replay only recognises a
     placeholder that is the whole segment: the identical agent gets `unknown-path`."""
     sid = "A1b2C3d4E5f6G7h8"
     tape, key = redact(tmp_path, _timed([page("/a"), entry(url=H + f"/cart;jsessionid={sid}", body='{"items":[]}', mime="application/json", rtype="Fetch")], [0, 3]))
@@ -577,7 +577,7 @@ def test_r10_75_an_identical_agent_replays_a_redacted_jsessionid_path(tmp_path):
 
 
 def test_r10_76_a_broken_seal_lists_no_array_length_differences(tmp_path):
-    """Codex 8 (A7.4a): with a broken seal no value differences are compared or listed. An array one item shorter is
+    """Lead 8 (A7.4a): with a broken seal no value differences are compared or listed. An array one item shorter is
     still listed (`items[1]`)."""
     es = _timed([page("/a"), entry(method="POST", url=H + "/cart", post='{"items":["a","b"]}', post_mime="application/json",
                                    body='{"ok":1}', mime="application/json", rtype="Fetch")], [0, 3])
@@ -591,7 +591,7 @@ def test_r10_76_a_broken_seal_lists_no_array_length_differences(tmp_path):
 
 
 def test_r10_78_a_spaced_password_echoed_with_plus_is_hidden(tmp_path):
-    """Codex 10 (AC 24): a password with a space (`blue sky`) echoed form-encoded (`saved=blue+sky`) in plain text
+    """Lead 10 (AC 24): a password with a space (`blue sky`) echoed form-encoded (`saved=blue+sky`) in plain text
     needs no decoding, and the raw pass looks only for the space."""
     es = _timed([page("/a"), entry(method="POST", url=H + "/login", post="password=blue+sky", body="{}", mime="application/json", rtype="Fetch"),
                  entry(url=H + "/next", body="status=ok&saved=blue+sky", mime="text/plain", rtype="Fetch")], [0, 3, 5])
@@ -600,7 +600,7 @@ def test_r10_78_a_spaced_password_echoed_with_plus_is_hidden(tmp_path):
 
 
 def test_r10_79_scan_doesnt_print_the_value_it_found(tmp_path):
-    """Codex 12: `scan` masks a finding's value but prints its location as the raw URL, value included."""
+    """Lead 12: `scan` masks a finding's value but prints its location as the raw URL, value included."""
     from contract_kit import tf
     from driver import har as mkhar
     raw = tmp_path / "raw.har"
@@ -613,7 +613,7 @@ def test_r10_79_scan_doesnt_print_the_value_it_found(tmp_path):
 
 
 def test_r10_80_a_tape_made_with_trumanflow_key_set_isnt_broken(tmp_path):
-    """Codex 14: with TRUMANFLOW_KEY set (as in CI, or after an earlier tape), `redact` (and `record`, `--no-redact`
+    """Lead 14: with TRUMANFLOW_KEY set (as in CI, or after an earlier tape), `redact` (and `record`, `--no-redact`
     too) makes a new random key, while `run` takes TRUMANFLOW_KEY first: the untouched tape loads as broken and,
     since A7.5, exits 2 under any `--fail-on`."""
     from contract_kit import tf
@@ -630,7 +630,7 @@ def test_r10_80_a_tape_made_with_trumanflow_key_set_isnt_broken(tmp_path):
 
 @pytest.mark.parametrize("size", [1_000, 1_100_000], ids=["small", "over-1MB"])
 def test_r10_51_a_known_value_with_short_plain_runs_in_a_large_body(tmp_path, size):
-    """Codex 11 (with N2): README Limits says that over 1 MB a hidden value is found "only if part of it appears
+    """Lead 11 (with N2): README Limits says that over 1 MB a hidden value is found "only if part of it appears
     unescaped". `a1-b2-c3-d4` echoed `a1%2Db2%2Dc3%2Dd4` shows every letter and digit, but the prefilter needs a
     plain run of 4."""
     pw = "a1-b2-c3-d4"

@@ -109,7 +109,7 @@ def test_r18_11_a_usage_exit_2_doesnt_blame_the_agent(tmp_path):
 ], ids=["top-level-trailing-empty-object", "top-level-leading-empty-object", "nested-empty-object", "nested-id-null-object",
         "nested-empty-list-in-objects", "array-of-arrays-empty", "deep-object-of-nulls", "top-level-array-of-arrays"])
 def test_r18_04_an_extra_empty_member_in_an_array_is_a_difference(tmp_path, rec, raw):
-    """[blocking if it passes: a false PASS on a write; Fable found the class on `680ec2b`] An array of objects or arrays
+    """[blocking if it passes: a false PASS on a write; review found the class on `680ec2b`] An array of objects or arrays
     that gains an extra empty member (`{}`, `[]`, `{"id": null}`, an object of nulls), at the end or the start, top-level,
     nested or deep, is a different write: a cart line, a recipient or a row the server will see. Under the README recipe
     it fails, never a silent pass."""

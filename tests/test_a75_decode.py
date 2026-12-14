@@ -1,7 +1,7 @@
 """A7.5 B (woqsi/ops#55, 9 Dec): one decode-then-match engine. A hidden value is found however the text escapes it
 (percent in any case and depth, entities with or without `;`, JS and JSON escapes, + for space), a URL-hidden value
 ends wherever a word character doesn't continue it, and printed URLs follow nested URLs as deep as the tape does.
-Fable review bugs 7, 8 and 10. No Chrome."""
+Review bugs 7, 8 and 10. No Chrome."""
 
 import re
 from urllib.parse import quote

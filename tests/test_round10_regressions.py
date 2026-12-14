@@ -95,7 +95,7 @@ def test_r10_61_safe_email_domains_are_whole_domains(addr, safe):
     assert found is (not safe)
 
 
-# ---- Fable pass over the round-10 fixes (2e51d2a..a598b4a) -------------------------------------------------------------
+# ---- Review pass over the round-10 fixes (2e51d2a..a598b4a) -------------------------------------------------------------
 def _stripped_tape(tmp_path, drop=()):
     pay = at(entry("POST", f"{B}/api/transfer", post=J({"to": "acct-1"}), post_mime="application/json",
                    rtype="Fetch", body="{}"), 3)

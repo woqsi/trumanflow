@@ -1,4 +1,4 @@
-"""QA's round-7 Codex addendum (woqsi/ops#57, N9-N14): re-redaction placeholders, recorded chains that aren't one
+"""QA's round-7 addendum (woqsi/ops#57, N9-N14): re-redaction placeholders, recorded chains that aren't one
 chain, GraphQL decimals, literal keys with an index, ignored-cursor order, plus-encoded names. No Chrome."""
 
 import copy

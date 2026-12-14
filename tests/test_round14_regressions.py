@@ -74,12 +74,12 @@ def test_the_hash_rule_reads_the_same_parts():
 @pytest.mark.parametrize("name", ["password_reset.email", "pin.lat", "otp.channel", "auth.provider",
                                   "password_policy.min_length", "usage.tokens.prompt", "auth.kind", "a.b[password].type"])
 def test_a_parent_counts_only_over_a_value_word(name):
-    """r14 Fable R1/R3: a credential parent makes only a value-holding last part (`new`, `value`, `first` …) a
+    """r14 review R1/R3: a credential parent makes only a value-holding last part (`new`, `value`, `first` …) a
     credential, so `password_reset.email` is compared and `auth.provider=google` isn't replaced everywhere."""
     assert not Redactor().secret_field(name) and not secret_field(name) and not secret_key_name(name)
 
 
-# ---- Fable class check of 98d2292..8af63c8 ------------------------------------------------------------------------
+# ---- Review class check of 98d2292..8af63c8 ------------------------------------------------------------------------
 @pytest.mark.parametrize("page", [
     '<script id="__NEXT_DATA__" type="application/json">{"props":{"session":{"password":{"new":"%s"}}}}</script>',
     "<script>var s={password:{new:'%s'}}</script>", "<script>form.password.new='%s';</script>",
@@ -141,7 +141,7 @@ def test_r3_an_ordinary_value_under_auth_isnt_replaced_everywhere():
     assert "fonts.googleapis.example" in text and "3600" in text
 
 
-# ---- QA round 14, Antigravity leads (r14_42–48), each as a class --------------------------------------------------
+# ---- QA round 14, leads (r14_42–48), each as a class --------------------------------------------------
 @pytest.mark.parametrize("name", ["access-key", "private-key", "Access Key", "api key", "secret-key", "card-number",
                                   "client-secret", "refresh-token"])
 def test_a_two_word_credential_name_in_any_spelling(name):
@@ -186,7 +186,7 @@ def test_a_hidden_value_holding_a_slash_spans_path_segments():
     assert not list(_absorb(["", "files", "Abc", "Def", "edit"], ["", "files", "tfredacted-token-1", "view"]))
     assert not list(_absorb(["", "files", "Abc", "Def", "view"], ["", "files", "plain", "view"]))
     two = list(_absorb(["", "x", "a", "b", "c"], ["", "x", "tfredacted-token-1", "tfredacted-token-2"]))
-    assert ["", "x", "a/b", "c"] in two and ["", "x", "a", "b/c"] in two  # the hashes pick (Fable D)
+    assert ["", "x", "a/b", "c"] in two and ["", "x", "a", "b/c"] in two  # the hashes pick (Review D)
 
 
 @pytest.mark.parametrize("given", ["user.notes", "user[notes]", "user%5Bnotes%5D", "user\uff3bnotes\uff3d"])
@@ -207,12 +207,12 @@ def test_a_literal_key_stays_exact_for_keep_and_ignore():
     assert not ignored("user[notes][0]", wire_forms({field_arg("user.notes")}))  # an index is its own field
 
 
-# ---- Fable review of 8af63c8..7f067c8 ------------------------------------------------------------------------------
+# ---- Review of 8af63c8..7f067c8 ------------------------------------------------------------------------------
 @pytest.mark.parametrize("q", ["secret%5Bkey%5D", "session.id", "Password__c", "API_Key__c", "tokens%5Baccess%5D",
                                "token.jwt", "credentials%5Bkey%5D", "password.hash", "api_key.id",
                                "card%5Bnumber%5D", "otp%5Bcode%5D", "user.password.attributes.plain"])
 def test_a_value_directly_under_a_credential_is_hidden_with_its_echo(q):
-    """Fable A: the parent rule reaches every direct value that isn't descriptive, in query and form, echo included."""
+    """Review A: the parent rule reaches every direct value that isn't descriptive, in query and form, echo included."""
     for e in (get(f"{B}/f?{q}={SECRET}", 0, "{}", "Fetch", "application/json"),
               at(entry("POST", f"{B}/f", post=f"{q}={SECRET}", rtype="Document", body="ok"), 0)):
         h, _ = redact_har(har(e, at(entry("GET", f"{B}/next", rtype="Document", body=f"<p>{SECRET}</p>"), 2)))
@@ -220,7 +220,7 @@ def test_a_value_directly_under_a_credential_is_hidden_with_its_echo(q):
 
 
 def test_a_session_objects_state_isnt_replaced_across_the_page():
-    """Fable B: under `session` and `auth` only id-like values are credentials; a theme, plan or provider isn't."""
+    """Review B: under `session` and `auth` only id-like values are credentials; a theme, plan or provider isn't."""
     page = ('<html class="dark"><script id="__NEXT_DATA__" type="application/json">{"props":{"session":{"id":"SECRET",'
             '"user":{"name":"Asha","plan":"premium"},"theme":"dark"}}}</script><a href="/plans/premium">Hello Asha</a>'
             '<script type="application/ld+json">{"auth":{"provider":"google"}}</script>'
@@ -256,7 +256,7 @@ def test_redact_field_hides_a_response_value_outside_json(body):
 
 @pytest.mark.parametrize("flat", ["user__token", "user:token", "user$token", "user->token"])
 def test_keep_doesnt_reach_a_flat_key_spelled_like_the_nested_one(flat):
-    """Fable I: `--keep-field user.token` keeps only the nested field."""
+    """Review I: `--keep-field user.token` keeps only the nested field."""
     from trumanflow.values import field_arg
     assert not Redactor(keep_fields=(field_arg("user.token"),)).keep_field(flat)
 
@@ -297,7 +297,7 @@ def test_a_secret_named_xml_element_or_textarea_is_hidden(body, mime):
     assert SECRET not in json.dumps(h)
 
 
-# ---- Fable class check of 7f067c8..f4422b3 ------------------------------------------------------------------------
+# ---- Review class check of 7f067c8..f4422b3 ------------------------------------------------------------------------
 @pytest.mark.parametrize("rec,agent", [
     ({"password_change": {"user_id": "user-1001", "new_password": "sunflowers"}},
      {"password_change": {"user_id": "user-9999", "new_password": "sunflowers"}}),
@@ -306,7 +306,7 @@ def test_a_secret_named_xml_element_or_textarea_is_hidden(body, mime):
     ({"password": {"data": {"amount": "120.00"}}}, {"password": {"data": {"amount": "999.00"}}}),
     ({"items": [{"pin": {"sku": "SKU-1001"}}]}, {"items": [{"pin": {"sku": "SKU-9999"}}]})])
 def test_a_field_under_a_short_secret_parent_is_still_compared(rec, agent):
-    """Fable 1 (serious): the compare-skip reads only the secret's own name or a value-holding leaf (`new`, `first`,
+    """Review 1 (serious): the compare-skip reads only the secret's own name or a value-holding leaf (`new`, `first`,
     `value`, `confirm` …), so an id, amount or destination under a password/pin/otp parent diverges when changed."""
     from test_pass_rule import diff
 
@@ -325,7 +325,7 @@ def test_the_compare_skip_still_holds_for_a_value_under_a_secret(name):
 
 
 def test_a_cards_descriptive_fields_arent_replaced_across_the_tape():
-    """Fable 2: Stripe `card[exp_year]` and `card[brand]` stay readable; `card[number]` and `card[cvc]` are hidden."""
+    """Review 2: Stripe `card[exp_year]` and `card[brand]` stay readable; `card[number]` and `card[cvc]` are hidden."""
     post = at(entry("POST", f"{B}/pay", post=f"card[number]={SECRET}&card[exp_year]=2030&card[brand]=visa",
                     rtype="Fetch", body="{}"), 1)
     page = "<script>var cfg={year:2030}</script><img src='/img/visa.png'>"
@@ -336,7 +336,7 @@ def test_a_cards_descriptive_fields_arent_replaced_across_the_tape():
 
 
 def test_a_custom_html_element_named_like_a_credential_isnt_read_as_xml():
-    """Fable 3: `<auth-button>Sign in</auth-button>` is HTML; its label isn't replaced across the tape."""
+    """Review 3: `<auth-button>Sign in</auth-button>` is HTML; its label isn't replaced across the tape."""
     h, _ = redact_har(har(get(f"{B}/p", 0, "<auth-button>Sign in now</auth-button><p>Sign in now</p>")))
     assert "Sign in now" in h["log"]["entries"][0]["response"]["content"]["text"]
 
@@ -348,7 +348,7 @@ def test_a_two_word_name_split_across_js_nesting_is_hidden(js):
     assert SECRET not in json.dumps(h)
 
 
-# ---- Fable check of f4422b3..5df71c6 ------------------------------------------------------------------------------
+# ---- Review check of f4422b3..5df71c6 ------------------------------------------------------------------------------
 @pytest.mark.parametrize("rec,agent", [
     ({"user": {"otp_required_for_login": "1"}}, {"user": {"otp_required_for_login": "0"}}),
     ({"post": {"pin_to_top": "no"}}, {"post": {"pin_to_top": "yes"}}),
@@ -361,7 +361,7 @@ def test_a_two_word_name_split_across_js_nesting_is_hidden(js):
     ({"otp": {"verify": True}}, {"otp": {"verify": False}}),
     ({"password_change": {"confirm": False}}, {"password_change": {"confirm": True}})])
 def test_a_name_that_only_mentions_a_secret_is_compared(rec, agent):
-    """Fable (serious): the compare-skip reads a name by its head word, and a true/false is always compared."""
+    """Review (serious): the compare-skip reads a name by its head word, and a true/false is always compared."""
     from test_pass_rule import diff
 
     from trumanflow.tape import Tape
@@ -438,7 +438,7 @@ def test_a_secret_named_by_its_head_is_still_a_credential(name):
     assert credential_name(name)
 
 
-# ---- QA round 15, Antigravity leads (r15_30–37) --------------------------------------------------------------------
+# ---- QA round 15, leads (r15_30–37) --------------------------------------------------------------------
 def _write_diverges(rec_post, agent_body, mime="application/x-www-form-urlencoded"):
     from test_pass_rule import diff
 
@@ -502,10 +502,10 @@ def test_scan_reads_json_scripts_and_textareas(page):
     assert scan_har(har(get(f"{B}/p", 0, page % SECRET)))
 
 
-# ---- Fable class check of be9c3f8..ad3d6b4 -------------------------------------------------------------------------
+# ---- Review class check of be9c3f8..ad3d6b4 -------------------------------------------------------------------------
 @pytest.mark.parametrize("code", ["000", "100", "255", "400", "999", "123"])
 def test_a_3_digit_card_code_never_rewrites_css_scripts_or_other_numbers(code):
-    """Fable (serious): a 3-digit code is hidden in its field, the page's visible text and JSON under a credential
+    """Review (serious): a 3-digit code is hidden in its field, the page's visible text and JSON under a credential
     key, but not as a bare number in CSS, scripts, attributes, prices or other JSON numbers."""
     page = (f"<style>a{{color:#{code};width:{code}%;z-index:{code}}}</style><script>var n = {code};</script>"
             f'<p style="font-weight:{code}">code {code} accepted, ${code}.50, {code}px</p><img width="{code}">')
@@ -528,7 +528,7 @@ def test_a_3_digit_card_code_never_rewrites_css_scripts_or_other_numbers(code):
                                         ("password_reset_url", f"https://x.example/recover?token={SECRET}"),
                                         ("auth_link", f"https://x.example/magic/{SECRET}")])
 def test_a_url_valued_credential_name_isnt_descriptive(name, value):
-    """Fable (serious): `url`, `uri` and `link` don't clear a credential name: the URL carries the secret."""
+    """Review (serious): `url`, `uri` and `link` don't clear a credential name: the URL carries the secret."""
     h, _ = redact_har(har(get(f"{B}/r", 0, json.dumps({name: value}), "Fetch", "application/json")))
     t = json.dumps(h)
     assert "JBSWY3DPEHPK3PXQ" not in t and SECRET not in t
@@ -618,7 +618,7 @@ def test_a_password_marked_volatile_is_still_listed_as_a_secret():
     assert {"field": "password", "reason": "secret"} in d["values_skipped"]
 
 
-# ---- Fable focused check of ad3d6b4..2c72060 ----------------------------------------------------------------------
+# ---- focused review check of ad3d6b4..2c72060 ----------------------------------------------------------------------
 def test_the_xml_reader_is_linear_on_whitespace_runs():
     import time
 
@@ -642,7 +642,7 @@ def test_a_3_digit_code_in_a_url_query_is_hidden(url):
     assert "731" not in json.dumps(h)
 
 
-# ---- Fable check of Option B (2c72060): verdict and exit paths -----------------------------------------------------
+# ---- Review check of Option B (2c72060): verdict and exit paths -----------------------------------------------------
 def _xml_tape(rec_body):
     from trumanflow.tape import Tape
     e = at(entry("POST", f"{B}/login", post=rec_body, post_mime="application/xml", rtype="Fetch", body="{}"), 2)
@@ -650,7 +650,7 @@ def _xml_tape(rec_body):
 
 
 def test_an_unparsed_write_body_is_compared_whole():
-    """Fable (older, a silent pass): an XML write body is compared as text when the tape holds no hidden value."""
+    """Review (older, a silent pass): an XML write body is compared as text when the tape holds no hidden value."""
     from test_pass_rule import diff
     t = _xml_tape("<l><qty>2</qty></l>")
     t.match("GET", f"{B}/a", resource_type="Document")
@@ -668,7 +668,7 @@ def test_an_unparsed_write_body_with_hidden_values_is_listed():
 
 
 def test_a_secret_without_its_hash_is_listed():
-    """Fable: a typed secret skipped as `no-hash` (resealed with --hash-secrets after redaction) is listed too."""
+    """Review: a typed secret skipped as `no-hash` (resealed with --hash-secrets after redaction) is listed too."""
     from test_pass_rule import diff
 
     from trumanflow.tape import Tape
@@ -732,7 +732,7 @@ def test_a_typed_secret_is_never_marked_generated_at_record_time(tmp_path, pw):
     assert [x["field"] for x in d["secrets_not_compared"]] == ["password"]
 
 
-# ---- Fable verdict check of 2c72060..b8322d7: a write body never passes uncompared ------------------------------
+# ---- Review verdict check of 2c72060..b8322d7: a write body never passes uncompared ------------------------------
 def _body_case(rec_post, rec_mime, agent_body, agent_mime, **tape_kw):
     from test_pass_rule import diff
 
@@ -765,7 +765,7 @@ def test_an_identical_unparsed_body_matches_whatever_the_line_endings():
 
 
 def test_the_agent_body_isnt_kept_on_the_tape_between_calls():
-    """Fable race: the HTTP replay answers on threads, so a call's body is passed down, never stored on the tape."""
+    """Review race: the HTTP replay answers on threads, so a call's body is passed down, never stored on the tape."""
     from trumanflow.tape import Tape
     t = Tape(har(get(f"{B}/a", 0)), ".")
     t.match("POST", f"{B}/a", "<x/>", "application/xml", "Fetch")
@@ -773,7 +773,7 @@ def test_the_agent_body_isnt_kept_on_the_tape_between_calls():
 
 
 def test_a_volatile_password_on_a_hash_secrets_tape_is_listed():
-    """Fable 5: with --hash-secrets, a password an older recording marked volatile is still not `generated`."""
+    """Review 5: with --hash-secrets, a password an older recording marked volatile is still not `generated`."""
     from test_pass_rule import diff
 
     from trumanflow.tape import Tape
@@ -786,7 +786,7 @@ def test_a_volatile_password_on_a_hash_secrets_tape_is_listed():
     assert {"field": "password", "reason": "generated"} not in d["values_skipped"] and d["failed_on"]
 
 
-# ---- Fable verdict check of b8322d7..cc738f4: multipart files, binary and unread bodies --------------------------
+# ---- Review verdict check of b8322d7..cc738f4: multipart files, binary and unread bodies --------------------------
 def _mp(*parts, boundary="xYz123"):
     out = []
     for name, value, filename in parts:
@@ -898,17 +898,17 @@ def test_a_binary_write_body_is_listed_and_counted():
     assert d["bodies_not_compared"] == [{"agent_step": 2, "method": "POST", "url": f"{B}/up", "reason": "binary"}]
 
 
-# ---- Fable verdict check of 517086d..c97ca42 -----------------------------------------------------------------------
+# ---- Review verdict check of 517086d..c97ca42 -----------------------------------------------------------------------
 @pytest.mark.parametrize("override", ["OPTIONS", "GET", "HEAD"])
 def test_an_override_to_a_read_never_makes_a_write_a_non_step(override):
-    """Fable 1: only an override to another write (PUT, PATCH, DELETE) changes the method matched."""
+    """Review 1: only an override to another write (PUT, PATCH, DELETE) changes the method matched."""
     from trumanflow.values import effective_method
     assert effective_method("POST", {"X-HTTP-Method-Override": override}) == "POST"
     assert effective_method("POST", [{"name": "x-http-method", "value": "delete"}]) == "DELETE"
 
 
 def test_a_recorded_body_with_a_duplicate_key_matches_the_identical_agent():
-    """Fable 2: read leniently, as before; only a key the recording sent once, sent twice, differs."""
+    """Review 2: read leniently, as before; only a key the recording sent once, sent twice, differs."""
     from test_pass_rule import diff
 
     from trumanflow.tape import Tape
@@ -921,7 +921,7 @@ def test_a_recorded_body_with_a_duplicate_key_matches_the_identical_agent():
 
 
 def test_an_ignored_or_generated_field_the_agent_omits_isnt_a_values_difference():
-    """Fable 4: --ignore-field and generated names cover an omitted field too."""
+    """Review 4: --ignore-field and generated names cover an omitted field too."""
     from test_pass_rule import diff
 
     from trumanflow.tape import Tape
@@ -934,7 +934,7 @@ def test_an_ignored_or_generated_field_the_agent_omits_isnt_a_values_difference(
 
 
 def test_an_unread_recorded_body_is_counted():
-    """Fable 5: a recorded write whose body Chrome couldn't give is counted under bodies_not_compared."""
+    """Review 5: a recorded write whose body Chrome couldn't give is counted under bodies_not_compared."""
     from test_pass_rule import diff
 
     from trumanflow.tape import Tape
@@ -947,9 +947,9 @@ def test_an_unread_recorded_body_is_counted():
     assert [b["reason"] for b in diff(t)["bodies_not_compared"]] == ["no-recorded-body"]
 
 
-# ---- Fable verdict check of c97ca42..a0c6c55 -----------------------------------------------------------------------
+# ---- Review verdict check of c97ca42..a0c6c55 -----------------------------------------------------------------------
 def test_strict_fail_on_values_fails_on_a_wrong_value():
-    """Fable 1: --strict makes a wrong value off-script (reason `values`); it still counts as `values`."""
+    """Review 1: --strict makes a wrong value off-script (reason `values`); it still counts as `values`."""
     from test_pass_rule import diff
 
     from trumanflow.tape import Tape
@@ -962,7 +962,7 @@ def test_strict_fail_on_values_fails_on_a_wrong_value():
 
 
 def test_a_redacted_body_that_sent_a_key_twice_matches_the_identical_agent(tmp_path):
-    """Fable 2: redaction writes a duplicated key once; the recorder's sealed `_tfDupKeys` mark keeps the identical
+    """Review 2: redaction writes a duplicated key once; the recorder's sealed `_tfDupKeys` mark keeps the identical
     agent a match, while an agent duplicating a key the recording sent once still differs."""
     from test_pass_rule import diff
 
@@ -1022,7 +1022,7 @@ def test_an_omitted_field_with_a_value_still_counts(value):
     assert "values" in _omit(J({"to": "acct-7781", "memo": value}), J({"to": "acct-7781"}))["failed_on"]
 
 
-# ---- Fable class check of the omitted-empty rule (2bed359) -------------------------------------------------------
+# ---- Review class check of the omitted-empty rule (2bed359) -------------------------------------------------------
 def test_an_omitted_empty_field_inside_an_array_element_doesnt_count():
     rec = {"to": "acct-7781", "items": [{"id": 1, "note": None}, {"id": 2, "note": "gift"}]}
     agent = {"to": "acct-7781", "items": [{"id": 1}, {"id": 2, "note": "gift"}]}
@@ -1060,7 +1060,7 @@ def test_strict_refuses_a_write_with_an_omitted_field():
         t.calls[-1].entry is None
 
 
-# ---- Fable check of the empty-shift pairing (330c28a): within one array, parents kept ------------------------------
+# ---- Review check of the empty-shift pairing (330c28a): within one array, parents kept ------------------------------
 @pytest.mark.parametrize("rec,agent,ok", [
     ({"tx": [{"to": "A1", "amt": None}, {"to": "B2", "amt": "500"}]},
      {"tx": [{"to": "A1", "amt": "500"}, {"to": "B2"}]}, False),
@@ -1081,7 +1081,7 @@ def test_explicit_form_indexes_never_shift():
     assert _omit("to=a&a%5B0%5D=&a%5B1%5D=x", "to=a&a%5B0%5D=x", "application/x-www-form-urlencoded")["failed_on"]
 
 
-# ---- Fable recheck (36091e5): JSON compared with empty values pruned on both sides --------------------------------
+# ---- Review recheck (36091e5): JSON compared with empty values pruned on both sides --------------------------------
 @pytest.mark.parametrize("rec,agent,ok", [
     ({"a": [None, {"b": ["x"]}]}, {"a": [{"b": ["x", "evil"]}]}, False),
     ({"rows": [None, {"to": "acct-1"}, {"to": "acct-2", "amount": "5"}]},
@@ -1183,7 +1183,7 @@ def test_an_unwritable_report_shows_exit_2_on_the_last_line(tmp_path):
     assert cp.returncode == 2 and "exit 2" in last and "exit 0" not in last
 
 
-# ---- Fable focused check of dfb0c77 --------------------------------------------------------------------------------
+# ---- focused review check of dfb0c77 --------------------------------------------------------------------------------
 @pytest.mark.parametrize("rec,agent,ok", [
     ({"a": [{"b": [None]}, {"b": ["p", {"k": "v", "e": None}]}]}, {"a": [{"b": ["p", {"k": "v", "e": None}]}]}, True),
     ({"a": [{"b": [{"k": None}]}, {"b": [{"k": "p"}, {"k": None}, {"k": "r"}]}]},

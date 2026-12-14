@@ -114,7 +114,7 @@ def _key_hint(key_path: str, out: str) -> str:
 async def cmd_record(a) -> int:
     if not a.key_file:  # --key-file wins: the variable isn't used then (r11_22)
         _check_env_key()
-    elif os.path.exists(a.key_file):  # an existing --key-file is the key: check it before the session (r11 Fable)
+    elif os.path.exists(a.key_file):  # an existing --key-file is the key: check it before the session (r11 review)
         from .values import read_key_file
         try:
             read_key_file(a.key_file)
@@ -288,7 +288,7 @@ async def _check_browser_alive(port, proc, profile, replay):
         code = proc.poll()
     if code == 0:
         # closed cleanly (the agent's Browser.close): a request it left pending couldn't be answered, and that's the
-        # agent's doing, not the replay's (QA r8 Codex 15)
+        # agent's doing, not the replay's (QA r8 lead 15)
         for e in getattr(replay, "errors", []):
             if e.get("severity") == "error" and re.search(r"Session with given id not found|no close frame|connection "
                                                            r"closed|Target closed|Invalid InterceptionId", e["error"]):
@@ -367,7 +367,7 @@ def _finish(tape: Tape, a, replay: BrowserReplay | None = None, http: HTTPReplay
         line = f"FAILED: diverged on {','.join(d['failed_on'])} ({how})"
     elif fd is None:
         line = "MATCHED: the agent's steps matched the recording"
-        if code == 2:  # matched, but the run still failed: say why (Fable)
+        if code == 2:  # matched, but the run still failed: say why (Review)
             line += (f"; the agent exited with {agent_rc} (exit 2)" if agent_rc not in (None, 0)
                      else "; the report couldn't be written (exit 2)")
     else:
@@ -556,7 +556,7 @@ def cmd_scan(a) -> int:
 
 def cmd_redact(a) -> int:
     from .redact import inline_attachments
-    # a tape folder or its tape.har: the same tape, its trumanflow.json read too (r11 Fable, class 1)
+    # a tape folder or its tape.har: the same tape, its trumanflow.json read too (r11 review, class 1)
     har_path = har_for(a.har)
     old = load_sidecar(sidecar_for(a.har))
     har = load_har(har_path)
@@ -568,7 +568,7 @@ def cmd_redact(a) -> int:
     for f in ("start_url", "completeness"):  # what the tape's sidecar says stays with it
         if old.get(f) is not None:
             meta[f] = old[f]
-    # field rules come from the command line only: an unsealed sidecar can't keep a value readable (r11 Fable).
+    # field rules come from the command line only: an unsealed sidecar can't keep a value readable (r11 review).
     # --hash-secrets not given: the verified seal's own setting is kept
     keep = tuple(a.keep_field or ())
     har = redact_into(har, meta, redact=True, keep_fields=keep, redact_fields=tuple(a.redact_field or ()),
@@ -619,7 +619,7 @@ def cmd_key(a) -> int:
     sealed_side = meta.get("seal") is not None
     if not sealed_side and not har["log"].get("_tfSeal"):
         err("WARNING: this tape has no seal, so trumanflow can't check this is its key.")
-    else:  # print it only if it's this tape's key: the seal says so (r11 Fable)
+    else:  # print it only if it's this tape's key: the seal says so (r11 review)
         if not seal_ok(key, har, meta, sidecar=sealed_side):
             raise UsageError(f"the key at {path} doesn't verify this tape's seal: it isn't this tape's key, or the "
                              "tape changed since it was sealed")
