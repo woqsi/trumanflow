@@ -112,7 +112,8 @@ def launch(
         # No info bars: Chrome for Testing's banner and the warning for flags such as --no-sandbox (added on Linux CI
         # and in Docker) each take about 56 px off the page, so record and replay laid the same page out at different
         # heights, and on the example tape the footer covered the login button. A visible Chrome on the real network
-        # keeps them: there the --no-sandbox warning tells the person browsing that the sandbox is off.
+        # keeps them: in `record` the --no-sandbox warning tells the person browsing that the sandbox is off.
+        # (`browser --passthrough` passes --test-type, which hides that warning, as in 0.1.0.)
         args.append("--disable-infobars")
     if netlog:
         args += [f"--log-net-log={netlog}", "--net-log-capture-mode=Everything"]
