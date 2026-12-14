@@ -1,0 +1,148 @@
+# ruff: noqa: E501
+"""QA attack round for trumanflow 0.1.1 (woqsi/ops#121): the Linux window and viewport fix.
+
+The 0.1.0 Linux CI failure: in the short headless window trumanflow's Chrome opens, the example site's footer sits
+over the login Submit button, so a real pointer click never lands. These attacks check that the fix works for the
+pages an agent really uses, under the Linux conditions that shrink the window (CI's --no-sandbox, device scale
+factors), and that it doesn't move verdicts on a site whose requests depend on the viewport.
+
+Blocking = a wrong verdict, a safety escape, a crash, hang or wrong exit, or the Linux fix not working.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SITES = os.path.join(os.path.dirname(HERE), "sites")
+if SITES not in sys.path:
+    sys.path.insert(0, SITES)
+
+from atk import HAVE_CHROME, rec, run_agent  # noqa: E402
+from contract_kit import tf  # noqa: E402
+from driver import Page, agent_cmd, set_start_url  # noqa: E402
+
+REPO = os.path.dirname(os.path.dirname(HERE))
+EXAMPLE = os.path.join(REPO, "examples", "quotes-toscrape", "tape")
+RECIPE = "missed,off-script,values,folded"
+
+pytestmark = pytest.mark.skipif(not HAVE_CHROME, reason="needs Chrome or Chromium")
+
+# Window conditions a Linux user or CI can hit. TRUMANFLOW_TEST_CHROME_ARGS appends flags to every Chrome trumanflow
+# starts (test-only); CI=1 adds --no-sandbox on Linux, which shows its own warning bar unless --test-type is on.
+CONDITIONS = {
+    "default": {},
+    "ci": {"CI": "1"},
+    "dsf2": {"TRUMANFLOW_TEST_CHROME_ARGS": "--force-device-scale-factor=2"},
+    "dsf3-ci": {"CI": "1", "TRUMANFLOW_TEST_CHROME_ARGS": "--force-device-scale-factor=3"},
+    "no-sandbox-flag": {"TRUMANFLOW_TEST_CHROME_ARGS": "--no-sandbox"},
+}
+
+
+def _measure(tmp_path, **env) -> tuple:
+    out = tmp_path / "vp.json"
+    r, d = run_agent(EXAMPLE, "vp_agent.py", str(out), report=str(tmp_path / "r.json"), **env)
+    assert out.exists(), f"agent wrote nothing (exit {r.returncode})\n{r.stdout[-1500:]}{r.stderr[-1500:]}"
+    m = json.loads(out.read_text())
+    print("measured", env, m)
+    return m, r
+
+
+@pytest.mark.parametrize("cond", list(CONDITIONS))
+def test_011_01_a_real_click_on_submit_lands_on_it(tmp_path, cond):
+    """[blocking: the Linux fix not working] On the example login page, the element at Submit's centre is Submit,
+    in the tab trumanflow opens and in a tab the agent opens itself (`browser.new_page()`), under each condition."""
+    m, _ = _measure(tmp_path, **CONDITIONS[cond])
+    for where in ("page", "new_target"):
+        v = m[where]
+        assert v["path"] == "/login", (where, v)
+        assert v["hit"] and v["hit"].startswith("input[submit]"), f"{cond}/{where}: a click on Submit hits {v['hit']}: {v}"
+
+
+@pytest.mark.parametrize("cond", ["default", "ci"])
+def test_011_02_new_tab_has_the_same_viewport_as_the_first(tmp_path, cond):
+    """[logged] A tab the agent opens has the same viewport as the one trumanflow opened: a fix that sizes only the
+    first page (an emulation override on one target) leaves every `new_page()` agent on the old short window."""
+    m, _ = _measure(tmp_path, **CONDITIONS[cond])
+    assert (m["page"]["w"], m["page"]["h"]) == (m["new_target"]["w"], m["new_target"]["h"]), m
+
+
+@pytest.mark.parametrize("mode", ["pages0", "newpage", "newcontext", pytest.param("small", marks=pytest.mark.xfail(
+    strict=False, reason="logged: an 800x450 viewport the agent sets itself puts the example site's footer over Submit"))])
+@pytest.mark.parametrize("cond", ["default", "ci"])
+def test_011_03_playwright_real_clicks_match_on_the_example_tape(tmp_path, mode, cond):
+    """[blocking for pages0/newpage: the README snippet and its nearest variant] The README Playwright flow with real
+    clicks matches, exit 0. `newcontext` is Playwright's own 1280x720 viewport; `small` is an agent that sets a short
+    viewport itself (800x450), where the footer covering Submit is the site's layout, not trumanflow's: logged only."""
+    pytest.importorskip("playwright")
+    report = tmp_path / "r.json"
+    r = tf("run", EXAMPLE, "--quiet", "--timeout", "120", "--fail-on", RECIPE, "--report", report, "--",
+           *agent_cmd("pw_variant_agent.py", mode), timeout=300, **CONDITIONS[cond])
+    assert r.returncode == 0, f"{mode}/{cond}: exit {r.returncode}\n{r.stdout[-2500:]}{r.stderr[-2500:]}"
+    d = json.loads(report.read_text())
+    assert d["verdict"] == "matched" and d["steps_made"] == d["recorded_steps"], d.get("first_divergence")
+
+
+# ---- verdicts on a site whose requests depend on the viewport ------------------------------------------------
+@pytest.fixture
+def vp_tape(tmp_path):
+    from vp_site import VpSite, flow
+
+    def make(cond: str):
+        site = VpSite().start()
+        seen = {}
+
+        async def person(port):
+            p = await Page.first(port)
+            seen.update(await flow(p, site.url))
+            await asyncio.sleep(0.5)
+            await p.close()
+
+        out = str(tmp_path / f"vp-{cond}")
+        old = {k: os.environ.get(k) for k in CONDITIONS[cond]}
+        os.environ.update(CONDITIONS[cond])
+        try:
+            rec(out, person)
+        finally:
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+            site.stop()
+        set_start_url(out, site.url + "/")
+        return out, seen
+    return make
+
+
+def _replay(tmp_path, tape, cond, *agent_args, name="a"):
+    out = tmp_path / f"{name}.json"
+    r, d = run_agent(tape, "vp_site_agent.py", str(out), *agent_args, report=str(tmp_path / f"{name}-r.json"),
+                     extra=("--fail-on", "missed,off-script,values"), **CONDITIONS[cond])
+    return r, d, (json.loads(out.read_text()) if out.exists() else None)
+
+
+@pytest.mark.parametrize("cond", ["default", "ci", "dsf2"])
+def test_011_04_record_then_replay_in_the_same_conditions_matches(tmp_path, vp_tape, cond):
+    """[blocking: a wrong verdict] Recorded headless and replayed headless under the same conditions, the page sees
+    the same viewport, makes the same requests and the run matches. A fix that resizes only the replay Chrome (not
+    `record --headless`) changes the breakpoint or the lazy-load and turns this into a false DIVERGED."""
+    tape, seen = vp_tape(cond)
+    r, d, agent = _replay(tmp_path, tape, cond)
+    assert agent is not None, r.stdout[-1500:] + r.stderr[-1500:]
+    assert (agent["w"], agent["h"], agent["bp"], agent["lazy"]) == (seen["w"], seen["h"], seen["bp"], seen["lazy"]), \
+        f"record saw {seen}, replay saw {agent}"
+    assert r.returncode == 0 and d["verdict"] == "matched", f"exit {r.returncode}: {d and d.get('first_divergence')}"
+
+
+def test_011_05_a_skipped_write_still_diverges(tmp_path, vp_tape):
+    """[blocking: a wrong verdict] DIVERGED control: the agent skips the save; the run fails with `missed`, exit 1."""
+    tape, _ = vp_tape("default")
+    r, d, _agent = _replay(tmp_path, tape, "default", "skip-save")
+    assert r.returncode == 1 and d["verdict"] != "matched", f"exit {r.returncode}: {d}"
+    assert d["first_divergence"]["kind"] in ("missed", "ended-early"), d["first_divergence"]
