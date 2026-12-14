@@ -252,3 +252,18 @@ def test_011_09_headed_record_keeps_the_sandbox_warning(monkeypatch, tmp_path):
     args = seen[0]
     assert "--no-sandbox" in args and "--headless=new" not in args
     assert "--test-type" not in args and "--disable-infobars" not in args, args
+
+
+def test_011_10_a_replay_window_that_changes_the_page_diverges(tmp_path, vp_tape):
+    """[blocking if it matches: a wrong verdict] Recorded at the default window, replayed at 1280x800: the page crosses
+    a width breakpoint, fetches a different URL and saves a different value. That run is DIVERGED (exit 1), never a
+    silent MATCHED. (Replaying at the recorded viewport is the 0.2 idea in #125.)"""
+    tape, seen = vp_tape("default")
+    CONDITIONS["wide"] = {"TRUMANFLOW_TEST_CHROME_ARGS": "--window-size=1280,800"}
+    try:
+        r, d, agent = _replay(tmp_path, tape, "wide")
+    finally:
+        CONDITIONS.pop("wide")
+    assert agent is not None and agent["bp"] != seen["bp"], (seen, agent)
+    assert r.returncode == 1 and d["verdict"] != "matched", f"exit {r.returncode}: {d and d.get('first_divergence')}"
+    assert d["first_divergence"]["kind"] in ("off-script", "values", "missed"), d["first_divergence"]

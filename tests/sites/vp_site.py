@@ -20,7 +20,7 @@ const bps = [480, 768, 1024, 1280, 1440];
 let bp = 0; for (const b of bps) if (matchMedia('(min-width: ' + b + 'px)').matches) bp = b;
 window.vp = {w: innerWidth, h: innerHeight, dpr: devicePixelRatio, bp, lazy: false};
 window.done = false;
-fetch('/api/bp/' + bp).then(r => r.json()).then(() => {
+fetch('/api/bp/' + bp).then(r => r.text()).catch(() => null).finally(() => {
   new IntersectionObserver((es, ob) => {
     if (es.some(e => e.isIntersecting)) { window.vp.lazy = true; ob.disconnect(); fetch('/api/lazy'); }
   }).observe(document.getElementById('lazy'));
