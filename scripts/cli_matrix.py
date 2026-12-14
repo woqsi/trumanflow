@@ -22,7 +22,7 @@ from agent import TEST_PASSWORD, flow  # noqa: E402
 from demo_site import TEST_EMAIL, DemoSite  # noqa: E402
 from helpers import set_start_url  # noqa: E402
 
-from trumanflow import chrome  # noqa: E402
+from trumanflow import __version__, chrome  # noqa: E402
 from trumanflow.cdp import CDP, browser_ws_url  # noqa: E402
 
 W = sys.argv[1]
@@ -349,7 +349,7 @@ check("serve: serves recorded page, 404 for unknown, report on Ctrl+C", "csrf_to
 
 # ---- misc ----------------------------------------------------------------------------------------
 rc, out = tf("--version")
-check("--version", rc == 0 and "trumanflow 0.1.0" in out.stdout, out.stdout)
+check("--version", rc == 0 and out.stdout.strip() == f"trumanflow {__version__}", out.stdout)
 for c in ("record", "browser", "serve", "run", "check", "scan", "redact", "key"):
     r = tf(c, "--help")
     check(f"{c} --help", r.returncode == 0 and "usage" in r.stdout, r.stderr)
