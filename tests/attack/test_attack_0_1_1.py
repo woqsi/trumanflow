@@ -199,3 +199,56 @@ def test_011_07_a_page_left_mid_load_is_not_replayed_as_complete_silently(tmp_pa
     said = json.dumps({k: d.get(k) for k in ("replay_errors", "bodies_not_compared", "warnings")}) + rr.stdout + rr.stderr
     assert "unfinished" in said or "incomplete" in said or "truncated" in said, \
         f"replay served a half page as complete with no warning: {d.get('verdict')}"
+
+
+# ---- the headed-online carve-out (coordinator's decision on #121) ----------------------------------------------
+def _launch_args(monkeypatch, tmp_path, run):
+    """Run `run()` with Chrome's Popen faked; return every argv trumanflow would have launched."""
+    from trumanflow import chrome
+    seen = []
+
+    class Proc:
+        def poll(self):
+            return None
+
+    monkeypatch.delenv("TRUMANFLOW_TEST_CHROME", raising=False)
+    monkeypatch.setenv("CI", "1")
+    monkeypatch.setattr(chrome.sys, "platform", "linux")
+    monkeypatch.setattr(chrome, "find_chrome", lambda explicit=None: "chrome")
+    monkeypatch.setattr(chrome, "is_up", lambda port: True)
+    monkeypatch.setattr(chrome.subprocess, "Popen", lambda args, **kw: seen.append(args) or Proc())
+    try:
+        run()
+    except Exception:  # noqa: BLE001  (what happens after launch doesn't matter here)
+        pass
+    return seen
+
+
+@pytest.mark.xfail(strict=False, reason="F3 (#121): --passthrough keeps --test-type, which hides the --no-sandbox warning")
+def test_011_08_a_visible_online_chrome_shows_the_sandbox_warning(monkeypatch, tmp_path):
+    """[logged, but the 0.1.1 CHANGELOG claims it] The decision on #121: a visible Chrome on the real network keeps its
+    bars, so a person browsing without the sandbox sees the warning. `browser --passthrough` (headed) launches with
+    `--test-type`, which hides that very warning (Linux, CfT 158.0.8127.107 under Xvfb: 548 px with both bars, 605 with
+    --test-type; on stable Chrome no bar is left at all). Headed `record` is right: no --test-type, no --disable-infobars."""
+    import argparse
+
+    from helpers import entry, har
+
+    from trumanflow import cli
+    from trumanflow.tape import Tape
+    a = argparse.Namespace(attach=None, port=None, passthrough=True, chrome=None, quiet=True)
+    seen = _launch_args(monkeypatch, tmp_path, lambda: asyncio.run(cli._start_browser(Tape(har(entry())), a, headless=False)))
+    args = seen[0]
+    assert "--no-sandbox" in args
+    hidden = [f for f in ("--test-type", "--disable-infobars") if f in args]
+    assert not hidden, f"browser --passthrough (visible, online, --no-sandbox) hides the sandbox warning with {hidden}"
+
+
+def test_011_09_headed_record_keeps_the_sandbox_warning(monkeypatch, tmp_path):
+    """[blocking if it fails: the security objection's fix] Headed `record` on Linux CI or as root: --no-sandbox, and
+    nothing that hides its warning."""
+    from trumanflow.record import record
+    seen = _launch_args(monkeypatch, tmp_path, lambda: asyncio.run(asyncio.wait_for(record(str(tmp_path / "r")), 5)))
+    args = seen[0]
+    assert "--no-sandbox" in args and "--headless=new" not in args
+    assert "--test-type" not in args and "--disable-infobars" not in args, args
