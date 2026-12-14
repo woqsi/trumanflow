@@ -146,3 +146,52 @@ def test_011_05_a_skipped_write_still_diverges(tmp_path, vp_tape):
     r, d, _agent = _replay(tmp_path, tape, "default", "skip-save")
     assert r.returncode == 1 and d["verdict"] != "matched", f"exit {r.returncode}: {d}"
     assert d["first_divergence"]["kind"] in ("missed", "ended-early"), d["first_divergence"]
+
+
+@pytest.mark.parametrize("cond", ["default", "ci"])
+def test_011_06_passthrough_chrome_gets_the_same_window(tmp_path, cond):
+    """[logged] `--passthrough` launches the replay Chrome with a different flag list (no offline flags). A fix that
+    lives only in the offline flags leaves passthrough runs on the old window."""
+    out = tmp_path / "vp.json"
+    r, _ = run_agent(EXAMPLE, "vp_agent.py", str(out), report=str(tmp_path / "r.json"), extra=("--passthrough",),
+                     **CONDITIONS[cond])
+    assert out.exists(), r.stdout[-1500:] + r.stderr[-1500:]
+    base, _ = _measure(tmp_path, **CONDITIONS[cond])
+    m = json.loads(out.read_text())
+    assert (m["page"]["w"], m["page"]["h"]) == (base["page"]["w"], base["page"]["h"]), (m, base)
+    assert m["page"]["hit"].startswith("input[submit]"), m
+
+
+# ---- a page the person left before it finished loading (Eng's root cause for the pw_html_escaped failures) ------
+@pytest.mark.xfail(strict=False, reason="logged (pre-existing in 0.1.0): an unfinished body replays as a complete 200, silently")
+def test_011_07_a_page_left_mid_load_is_not_replayed_as_complete_silently(tmp_path):
+    """[logged] The person leaves `/slow` while its body is still arriving. The recorder keeps the first half and marks
+    the response `_error: unfinished`, but its summary says "0 lost", and replay then serves the half page as a
+    complete 200 with no warning in the report: an agent that needs the missing half fails and is blamed (exit 2)."""
+    from contract_kit import record_cli
+    from slow_site import SlowSite
+    site = SlowSite(2.0).start()
+
+    async def person(port):
+        p = await Page.first(port)
+        await p.c.send("Page.navigate", {"url": site.url + "/slow"}, p.sid)
+        await asyncio.sleep(0.6)
+        await p.c.send("Page.navigate", {"url": site.url + "/next"}, p.sid)
+        await asyncio.sleep(3)
+        await p.close()
+
+    out = str(tmp_path / "t")
+    try:
+        r = record_cli(out, person, "--no-redact")
+    finally:
+        site.stop()
+    slow = next(e for e in r["har"]["log"]["entries"] if e["request"]["url"].endswith("/slow"))
+    assert slow["response"].get("_error") == "unfinished", slow["response"]
+    report = tmp_path / "r.json"
+    rr = tf("run", out, "--quiet", "--report", report, "--", *agent_cmd("slow_agent.py", site.url), timeout=300)
+    seen = json.loads(next(x for x in rr.stdout.splitlines() if x.startswith("AGENT "))[6:])
+    assert seen["first"] and not seen["second"], seen
+    d = json.loads(report.read_text())
+    said = json.dumps({k: d.get(k) for k in ("replay_errors", "bodies_not_compared", "warnings")}) + rr.stdout + rr.stderr
+    assert "unfinished" in said or "incomplete" in said or "truncated" in said, \
+        f"replay served a half page as complete with no warning: {d.get('verdict')}"
