@@ -93,7 +93,9 @@ def launch(
     extra_args: list[str] | None = None,
     stderr_path: str | None = None,
     timeout: float = 30,
+    online: bool = False,
 ) -> subprocess.Popen:
+    """`online`: this Chrome reaches the real network (`record`, `browser --passthrough`)."""
     exe = find_chrome(chrome)
     os.makedirs(profile_dir, exist_ok=True)
     # every Chrome trumanflow starts has a throwaway profile, so it never asks the OS keychain: on macOS a fresh
@@ -106,6 +108,12 @@ def launch(
         args += [x for x in os.environ.get("TRUMANFLOW_TEST_CHROME_ARGS", "").split("|") if x]
     if headless:
         args.append("--headless=new")
+    if headless or not online:
+        # No info bars: Chrome for Testing's banner and the warning for flags such as --no-sandbox (added on Linux CI
+        # and in Docker) each take about 56 px off the page, so record and replay laid the same page out at different
+        # heights, and on the example tape the footer covered the login button. A visible Chrome on the real network
+        # keeps them: there the --no-sandbox warning tells the person browsing that the sandbox is off.
+        args.append("--disable-infobars")
     if netlog:
         args += [f"--log-net-log={netlog}", "--net-log-capture-mode=Everything"]
     args += linux_flags()

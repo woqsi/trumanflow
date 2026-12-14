@@ -260,7 +260,8 @@ async def _start_browser(tape: Tape, a, headless: bool):
             extra = offline_flags(dead.port)
             write_replay_prefs(profile)
         try:
-            proc = chrome.launch(profile, port, chrome=a.chrome, headless=headless, extra_args=extra)
+            proc = chrome.launch(profile, port, chrome=a.chrome, headless=headless, extra_args=extra,
+                                 online=a.passthrough)
         except Exception:
             if dead:
                 dead.close()

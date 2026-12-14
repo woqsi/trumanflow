@@ -30,15 +30,7 @@ jobs:
         with:
           chrome-version: "158.0.8127.107"
           install-dependencies: true
-      # Known Linux CI failures, skipped until 0.1.1 (Akhil, 10 Dec): Playwright click lands on the example
-      # site's footer in the short headless window; viewport test setup; redaction-fixture timing race.
-      - run: >-
-          pytest -q -rs
-          --deselect "tests/attack/test_attack_redaction.py::test_planted_secret_is_not_on_default_tape[pw_html_escaped]"
-          --deselect "tests/test_contract_redaction.py::test_ac24_covered_secret_absent_in_every_form[pw_html_escaped]"
-          --deselect tests/test_contract_docs.py::test_ac2_playwright_snippet_passes_on_the_bundled_tape
-          --deselect tests/test_replay_hardening.py::test_replay_chrome_has_the_same_viewport_as_a_plain_one
-          --deselect tests/test_replay_hardening.py::test_readme_playwright_snippet_passes_on_the_example_tape
+      - run: pytest -q -rs
         env:
           TRUMANFLOW_CHROME: ${{ steps.chrome.outputs.chrome-path }}
           TRUMANFLOW_OFFLINE: "1"

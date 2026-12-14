@@ -43,3 +43,5 @@ def test_ac41_ci_pins_chrome_for_testing_on_linux():
     assert "ubuntu-latest" in CI and "browser-actions/setup-chrome" in CI
     assert re.search(r'chrome-version:\s*"\d+\.\d+\.\d+\.\d+"', CI)  # an exact version, not "stable"
     assert "TRUMANFLOW_CHROME:" in CI
+    # every test runs on every OS: 0.1.0 skipped five on Linux, fixed in 0.1.1
+    assert "--deselect" not in CI and not re.search(r"pytest[^\n]*\s-k\s", CI)

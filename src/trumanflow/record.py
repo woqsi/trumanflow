@@ -260,7 +260,7 @@ async def record(
         port = chrome.free_port()
         proc = chrome.launch(os.path.join(raw, "profile"), port, chrome=chrome_path, headless=headless,
                              netlog=os.path.join(raw, "netlog.json") if netlog else None,
-                             stderr_path=os.path.join(raw, "chrome.stderr.log"))
+                             stderr_path=os.path.join(raw, "chrome.stderr.log"), online=True)
 
     stop, ready = asyncio.Event(), asyncio.Event()
     logger_task = asyncio.create_task(run_logger(port, raw, stop, ready))
