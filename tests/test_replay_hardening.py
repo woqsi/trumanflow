@@ -146,6 +146,72 @@ def test_replay_chrome_has_the_same_viewport_as_a_plain_one():
         dead.close()
 
 
+@needs_chrome
+def test_a_flag_warning_takes_no_height_in_record_or_replay():
+    """Linux CI and Docker add --no-sandbox, which makes Chrome show an "unsupported command-line flag" bar (57 px);
+    Chrome for Testing adds a banner of its own (56 px). Either one gives record and replay pages of different
+    heights, and on the example tape a page 56 px short puts the footer over the login button (0.1.1). On any OS,
+    a Chrome trumanflow starts shows neither, recording or replaying."""
+    dead = DeadProxy()
+    try:
+        plain = _viewport_with([])
+        assert _viewport_with(["--no-sandbox"]) == plain  # a Chrome started like `record`, on Linux CI or in Docker
+        assert _viewport_with(offline_flags(dead.port) + ["--no-sandbox"]) == plain  # ... and like `run`
+    finally:
+        dead.close()
+
+
+def test_info_bars_are_hidden_except_in_a_visible_chrome_on_the_real_network(monkeypatch, tmp_path):
+    """Headless or offline: no info bars, so pages lay out the same in record and replay. A visible Chrome on the real
+    network (`record`, `browser --passthrough`) keeps them: there the --no-sandbox warning is for the person browsing."""
+    seen = []
+
+    class Proc:
+        def poll(self):
+            return None
+
+    monkeypatch.delenv("TRUMANFLOW_TEST_CHROME", raising=False)  # the suite's switch that forces every Chrome headless
+    monkeypatch.setattr(chrome, "find_chrome", lambda explicit=None: "chrome")
+    monkeypatch.setattr(chrome, "is_up", lambda port: True)
+    monkeypatch.setattr(chrome.subprocess, "Popen", lambda args, **kw: seen.append(args) or Proc())
+
+    def hides(**kw):
+        chrome.launch(str(tmp_path / str(len(seen))), 1, **kw)
+        return "--disable-infobars" in seen[-1]
+
+    assert hides(headless=True, online=True)  # record --headless
+    assert not hides(online=True)  # record, visible
+    assert hides(headless=True, extra_args=offline_flags(3))  # run
+    assert hides(extra_args=offline_flags(3))  # browser, visible, offline
+    assert not hides(extra_args=["--test-type"], online=True)  # browser --passthrough, visible
+
+
+def test_record_and_passthrough_launch_an_online_chrome(monkeypatch, tmp_path):
+    """The callers say whether their Chrome is online: `record` always, a replay only with --passthrough."""
+    import argparse
+
+    from trumanflow import cli
+    from trumanflow.record import record
+
+    calls = []
+
+    class Stop(Exception):
+        pass
+
+    def fake_launch(*a, **kw):
+        calls.append(kw)
+        raise Stop
+    monkeypatch.setattr(chrome, "launch", fake_launch)
+    with pytest.raises(Stop):
+        asyncio.run(record(str(tmp_path / "rec")))
+    tape = Tape(har(entry()))
+    for passthrough in (False, True):
+        a = argparse.Namespace(attach=None, port=None, passthrough=passthrough, chrome=None, quiet=True)
+        with pytest.raises(Stop):
+            asyncio.run(cli._start_browser(tape, a, headless=False))
+    assert [c.get("online", False) for c in calls] == [True, False, True]
+
+
 def _tf(*args, timeout=180, **kw):
     env = dict(os.environ, PYTHONPATH=os.path.join(REPO, "src"))
     env.update(kw.pop("env", {}))

@@ -20,7 +20,11 @@ async def human(port: int, base: str):
     await p.eval(f"document.querySelector('input[name=username]').value = 'jane-qa';"
                  f"document.querySelector('input[name=password]').value = {json.dumps(PW)};"
                  "document.querySelector('#go').click()")
-    await p.wait("location.pathname === '/account'")
+    # wait for /account to finish loading, not just for the URL to change: the URL changes when the page starts
+    # to arrive, and leaving before the rest arrives cancels it, so its echoed password never reaches the tape
+    # (Linux CI, 0.1.0)
+    await p.wait("location.pathname === '/account' && document.readyState === 'complete' && "
+                 "typeof echo === 'string'")
     await p.goto(f"{base}/reset/{S['path_token']}")
     await p.goto(f"{base}/oauth/cb#access_token={S['frag_token']}&token_type=bearer")
     await asyncio.sleep(0.5)

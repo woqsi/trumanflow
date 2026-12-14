@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1]
+
+### Fixed
+
+- A headless or offline Chrome that trumanflow starts shows no info bars. Chrome for Testing's banner and the warning Chrome shows for `--no-sandbox` (which trumanflow adds on Linux CI and when running as root, as in Docker) each took about 56 px off the page. Record and replay then laid pages out at different heights. On the example tape the footer covered the login button, so a real click (the README's Playwright snippet) never landed on Linux CI. A visible Chrome on the real network (`record`, `browser --passthrough`) keeps its bars, so the person browsing still sees the `--no-sandbox` warning.
+- The Linux CI job runs the whole test suite again. 0.1.0 skipped five tests there: the two Playwright ones above, a viewport test, and two redaction tests whose scripted recording left a page before it had finished loading.
+
 ## [0.1.0] - 2026-12-11
 
 First release.
