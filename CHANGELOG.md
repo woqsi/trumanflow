@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [0.1.1]
 
+### Changed
+
+- The README's Limits now say that a dedicated worker started from a script URL (`new Worker('/w.js')`) isn't recorded correctly yet: its script is saved without a response, so its replay can report DIVERGED for an agent that did every step. Workers started from a `blob:` URL are fine. 0.1.0 had the same limit without saying so.
+
 ### Fixed
 
 - A headless Chrome that trumanflow starts, and a replay Chrome without `--passthrough`, show no info bars. Chrome for Testing's banner and the warning Chrome shows for `--no-sandbox` (which trumanflow adds on Linux CI and when running as root, as in Docker) each took about 56 px off the page. Record and replay then laid pages out at different heights. On the example tape the footer covered the login button, so a real click (the README's Playwright snippet) never landed on Linux CI. A visible `trumanflow record` keeps its bars, so the person recording still sees the `--no-sandbox` warning. A visible `browser --passthrough` is unchanged from 0.1.0.
