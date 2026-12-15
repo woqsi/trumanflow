@@ -254,6 +254,7 @@ def test_172_01_every_popup_kind_opens_fast(tmp_path, kinds_tape, kind, path, mo
 # ---- 2. record logs every popup request itself, and the replay of that recording matches --------------------------
 SCENARIOS = {
     "kinds": ["/help"],
+    "openers": ["/help"],
     "row": ["/row/1", "/row/2", "/row/3"],
     "selfclose": ["/bye", "/help"],
     "nest": ["/nest/1", "/nest/2"],

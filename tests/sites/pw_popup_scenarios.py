@@ -6,6 +6,7 @@ under `run`. Every popup here has no opener unless the step name says so.
 SCENARIO:
   kinds      the five popup kinds one after another (target=_blank, noreferrer, window.open noopener, rel=opener,
              window.open with an opener);
+  openers    six popups with an opener (a control that stalls on no build);
   row        three noopener popups in a row;
   selfclose  a noopener popup that closes itself, then another popup;
   nest       a noopener popup that opens a noopener popup;
@@ -59,6 +60,9 @@ with sync_playwright() as p:
     page.goto(os.environ["TRUMANFLOW_START_URL"], timeout=15_000)
     if scenario == "kinds":
         for sel in ("#help", "#help-noref", "#helpjs-noopener", "#help-opener", "#helpjs"):
+            step(sel, read(page, sel))
+    elif scenario == "openers":
+        for sel in ("#help-opener", "#helpjs") * 3:
             step(sel, read(page, sel))
     elif scenario == "row":
         for sel in ("#row1", "#row2", "#row3"):
