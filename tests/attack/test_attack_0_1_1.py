@@ -304,15 +304,10 @@ def popup_tape(tmp_path):
     return tape, key
 
 
-POPUP_172 = pytest.mark.xfail(strict=True, reason="woqsi/ops#172: open in 0.1.0 and the 0.1.1 candidate; strict, so a fix "
-                              "turns this red until the mark is removed")
-
-
-@pytest.mark.parametrize("mode", [pytest.param(m, marks=POPUP_172) if m in ("link", "noreferrer", "script-noopener") else m
-                                  for m in ("link", "noreferrer", "script-noopener", "opener", "script")])
+@pytest.mark.parametrize("mode", ["link", "noreferrer", "script-noopener", "opener", "script"])
 @pytest.mark.parametrize("cond", ["default", "ci"])
 def test_011_11_a_playwright_agent_gets_its_popup(tmp_path, popup_tape, mode, cond):
-    """[wrong verdict, pre-existing in 0.1.0: woqsi/ops#172] A Playwright agent attached with connect_over_cdp clicks a
+    """[wrong verdict, fixed in db740c6: woqsi/ops#172] A Playwright agent attached with connect_over_cdp clicks a
     link or button that opens a popup. Under plain Chrome it gets the popup at once. Under `trumanflow run` 0.1.0 and
     the 0.1.1 candidate, a popup with no opener (target=_blank, rel=noreferrer, window.open with noopener) starts
     about 30 s late, so a 10 s expect_popup times out and the run says DIVERGED, MISSED GET /help, for an agent that
