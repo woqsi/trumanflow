@@ -19,6 +19,12 @@ AUTO_ATTACH = {
 }
 
 
+# The longest a new target stays paused waiting for a reply. Chrome answers some commands to a paused target only once
+# it runs (Network.enable and Page.enable on a noopener popup), so every command meant to come before the target's
+# first request is written first, waited for at most this long, and its reply collected after the target runs.
+PRE_RESUME_WAIT = 2.0
+
+
 class CDPError(RuntimeError):
     pass
 
@@ -85,6 +91,25 @@ class CDP:
             return await asyncio.wait_for(fut, timeout)
         finally:
             self._pending.pop(mid, None)
+
+    async def post(self, method: str, params: dict | None = None, sid: str | None = None) -> asyncio.Future:
+        """Write a command and return the future of its reply without waiting for it. For commands a paused target
+        only answers once it runs (Network.enable, Page.enable on a noopener popup): write them, resume the target,
+        then wait."""
+        self._next += 1
+        mid = self._next
+        msg: dict = {"id": mid, "method": method, "params": params or {}}
+        if sid:
+            msg["sessionId"] = sid
+        fut = asyncio.get_running_loop().create_future()
+        self._pending[mid] = fut
+        fut.add_done_callback(lambda _f: self._pending.pop(mid, None))
+        try:
+            await self.ws.send(json.dumps(msg))
+        except BaseException:
+            fut.cancel()  # nothing will ever answer or await it
+            raise
+        return fut
 
     async def wait_closed(self):
         if self._reader:

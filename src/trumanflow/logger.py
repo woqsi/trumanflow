@@ -18,7 +18,7 @@ import time
 
 import websockets
 
-from .cdp import AUTO_ATTACH, browser_ws_url
+from .cdp import AUTO_ATTACH, PRE_RESUME_WAIT, browser_ws_url
 
 # Large buffers so big responses (PDFs, images) are not evicted before we ask for them.
 NETWORK_ENABLE = {
@@ -80,6 +80,23 @@ class Logger:
         finally:
             self.pending.pop(mid, None)
 
+    async def post(self, method, params=None, sid=None):
+        """Write a command and return the future of its reply without waiting for it (see CDP.post)."""
+        self.next_id += 1
+        mid = self.next_id
+        msg = {"id": mid, "method": method, "params": params or {}}
+        if sid:
+            msg["sessionId"] = sid
+        fut = asyncio.get_running_loop().create_future()
+        self.pending[mid] = fut
+        fut.add_done_callback(lambda _f: self.pending.pop(mid, None))
+        try:
+            await self.ws.send(json.dumps(msg))
+        except BaseException:
+            fut.cancel()  # nothing will ever answer or await it
+            raise
+        return fut
+
     def spawn(self, coro):
         task = asyncio.create_task(coro)
         self.tasks.add(task)
@@ -102,14 +119,15 @@ class Logger:
 
     async def setup_session(self, sid, info):
         ttype = info.get("type")
+        net = page = attach = None
         try:
-            try:
-                await self.send("Network.enable", NETWORK_ENABLE, sid)
-            except Exception as e:  # noqa: BLE001
-                self.w.write("log", "network_enable_failed", {"error": repr(e), "type": ttype}, sid)
+            # Every command is written before the target runs, so Chrome applies it first; replies are collected after.
+            # A noopener popup only answers Network.enable and Page.enable once it runs.
+            net = await self.post("Network.enable", NETWORK_ENABLE, sid)
             if ttype in ("page", "iframe", "browser_ui"):
-                await self.send("Page.enable", {}, sid)
-            await self.send("Target.setAutoAttach", AUTO_ATTACH, sid)  # OOPIFs, dedicated workers
+                page = await self.post("Page.enable", {}, sid)
+            attach = await self.post("Target.setAutoAttach", AUTO_ATTACH, sid)  # OOPIFs, dedicated workers
+            await asyncio.wait([attach], timeout=PRE_RESUME_WAIT)  # answered at once today; never wait long
         except Exception as e:  # noqa: BLE001
             self.w.write("log", "setup_session_failed", {"error": repr(e), "type": ttype}, sid)
         finally:
@@ -117,6 +135,13 @@ class Logger:
                 await self.send("Runtime.runIfWaitingForDebugger", {}, sid)
             except Exception:  # noqa: BLE001
                 pass
+        for name, f in (("network_enable_failed", net), ("setup_session_failed", page), ("setup_session_failed", attach)):
+            if f is None:
+                continue
+            try:
+                await asyncio.wait_for(f, 30)
+            except Exception as e:  # noqa: BLE001
+                self.w.write("log", name, {"error": repr(e), "type": ttype}, sid)
 
     # ---- extra fetches -----------------------------------------------------
     async def fetch_body(self, sid, rid):

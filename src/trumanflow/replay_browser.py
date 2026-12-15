@@ -18,7 +18,7 @@ import json
 import os
 import re
 
-from .cdp import AUTO_ATTACH, CDP, browser_ws_url
+from .cdp import AUTO_ATTACH, CDP, PRE_RESUME_WAIT, browser_ws_url
 from .tape import Response, Tape, b64, not_in_replay, preflight_ok
 from .values import effective_method
 
@@ -166,22 +166,17 @@ class BrowserReplay:
     async def _setup(self, sid: str, info: dict):
         c = self.cdp
         ttype = info.get("type", "?")
+        fetch = net = cache = attach = None
         try:
-            try:
-                await c.send("Fetch.enable", {"patterns": [{"urlPattern": "*", "requestStage": "Request"}]}, sid)
-            except Exception as e:  # noqa: BLE001
-                if _cdp_error_code(e) != NO_FETCH_DOMAIN:
-                    self.error(f"could not intercept a {ttype} target ({e}); the browser-level net still covers it",
-                               severity="warning")
-            try:
-                await c.send("Network.enable", {"maxTotalBufferSize": 1024 * 1024}, sid)
-                await c.send("Network.setCacheDisabled", {"cacheDisabled": True}, sid)
-                # No setBypassServiceWorker: with it, Chrome fetches a service worker's script outside Fetch
-                # interception, straight from the network. Without it the script is answered from the tape like
-                # everything else, and a worker that does start has its requests intercepted on its own target.
-            except Exception:  # noqa: BLE001  (targets without a Network domain)
-                pass
-            await c.send("Target.setAutoAttach", AUTO_ATTACH, sid)
+            # Every command is written before the target runs, so Chrome applies it first; replies are collected after.
+            fetch = await c.post("Fetch.enable", {"patterns": [{"urlPattern": "*", "requestStage": "Request"}]}, sid)
+            net = await c.post("Network.enable", {"maxTotalBufferSize": 1024 * 1024}, sid)
+            cache = await c.post("Network.setCacheDisabled", {"cacheDisabled": True}, sid)
+            # No setBypassServiceWorker: with it, Chrome fetches a service worker's script outside Fetch
+            # interception, straight from the network. Without it the script is answered from the tape like
+            # everything else, and a worker that does start has its requests intercepted on its own target.
+            attach = await c.post("Target.setAutoAttach", AUTO_ATTACH, sid)
+            await asyncio.wait([fetch, attach], timeout=PRE_RESUME_WAIT)  # answered at once today; never wait long
         except Exception as e:  # noqa: BLE001
             self.error(f"could not set up a {ttype} target: {e}", severity="warning")
         finally:
@@ -189,6 +184,18 @@ class BrowserReplay:
                 await c.send("Runtime.runIfWaitingForDebugger", {}, sid)
             except Exception:  # noqa: BLE001
                 pass
+        for f, what in ((fetch, "intercept"), (attach, "set up"), (net, None), (cache, None)):
+            if f is None:
+                continue
+            try:
+                await asyncio.wait_for(f, 30)
+            except Exception as e:  # noqa: BLE001
+                if what == "intercept" and _cdp_error_code(e) != NO_FETCH_DOMAIN:
+                    self.error(f"could not intercept a {ttype} target ({e}); the browser-level net still covers it",
+                               severity="warning")
+                elif what == "set up":
+                    self.error(f"could not set up a {ttype} target: {e}", severity="warning")
+                # Network.*: targets without a Network domain
 
     async def _handle(self, sid: str | None, p: dict):
         """Answer one paused request. Never leaves it paused: on any failure the page gets a 502 that says so."""
