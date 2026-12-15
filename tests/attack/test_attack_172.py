@@ -255,6 +255,7 @@ def test_172_01_every_popup_kind_opens_fast(tmp_path, kinds_tape, kind, path, mo
 SCENARIOS = {
     "kinds": ["/help"],
     "openers": ["/help"],
+    "blob-worker": ["/blobw", "/api/w"],
     "row": ["/row/1", "/row/2", "/row/3"],
     "selfclose": ["/bye", "/help"],
     "nest": ["/nest/1", "/nest/2"],

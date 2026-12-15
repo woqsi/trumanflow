@@ -7,6 +7,7 @@ SCENARIO:
   kinds      the five popup kinds one after another (target=_blank, noreferrer, window.open noopener, rel=opener,
              window.open with an opener);
   openers    six popups with an opener (a control that stalls on no build);
+  blob-worker  a page whose dedicated worker comes from a blob: URL and fetches (control for woqsi/ops#178);
   row        three noopener popups in a row;
   selfclose  a noopener popup that closes itself, then another popup;
   nest       a noopener popup that opens a noopener popup;
@@ -64,6 +65,12 @@ with sync_playwright() as p:
     elif scenario == "openers":
         for sel in ("#help-opener", "#helpjs") * 3:
             step(sel, read(page, sel))
+    elif scenario == "blob-worker":
+        def blobw():
+            page.goto(os.environ["TRUMANFLOW_START_URL"].rstrip("/") + "/blobw", timeout=15_000)
+            page.wait_for_function("document.getElementById('wres').textContent === 'worker ok'", timeout=WAIT)
+            return page.locator("#wres").inner_text()
+        step("blob worker", blobw)
     elif scenario == "row":
         for sel in ("#row1", "#row2", "#row3"):
             step(sel, read(page, sel))

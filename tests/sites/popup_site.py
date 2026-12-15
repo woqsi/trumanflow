@@ -42,6 +42,11 @@ def pages(port: int) -> dict:
             f'<p id=helptext>frames</p><p id=wres>...</p><iframe id=f src="{other}/framed"></iframe>'
             "<script>const w = new Worker('/w.js'); w.onmessage = e => "
             "document.getElementById('wres').textContent = e.data</script>"))),
+        "/blobw": ("text/html", PAGE.format(t="Blob worker", b=(
+            "<p id=helptext>blob worker</p><p id=wres>...</p><script>const src = `fetch('${location.origin}/api/w')"
+            ".then(r => r.text()).then(t => postMessage(t))`; const w = new Worker(URL.createObjectURL(new Blob([src], "
+            "{type: 'text/javascript'}))); w.onmessage = e => document.getElementById('wres').textContent = e.data"
+            "</script>"))),
         "/w.js": ("text/javascript", "fetch('/api/w').then(r => r.text()).then(t => postMessage(t))"),
         "/api/w": ("text/plain", "worker ok"),
         "/framed": ("text/html", PAGE.format(t="Framed", b="<p id=ftext>...</p><script>fetch('/api/f').then(r => "
