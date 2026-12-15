@@ -272,8 +272,13 @@ def test_011_10_a_replay_window_that_changes_the_page_diverges(tmp_path, vp_tape
 
 # ---- a popup a Playwright agent opens (woqsi/ops#172) ---------------------------------------------------------
 POPUP_ORIGIN = "http://popup.test"
-POPUP_HOME = ('<!doctype html><title>Shop</title><a id=help href=/help target=_blank>Help</a>'
-              '<button id=helpjs onclick="window.open(\'/help\')">Help (script)</button>')
+POPUP_HOME = ('<!doctype html><title>Shop</title>'
+              '<a id=help href=/help target=_blank>Help</a> '
+              '<a id=help-opener href=/help target=_blank rel=opener>Help (opener)</a> '
+              '<a id=help-noref href=/help target=_blank rel=noreferrer>Help (noreferrer)</a> '
+              '<button id=helpjs onclick="window.open(\'/help\')">Help (script)</button> '
+              '<button id=helpjs-noopener onclick="window.open(\'/help\', \'_blank\', \'noopener\')">Help (script, noopener)'
+              '</button>')
 POPUP_HELP = "<!doctype html><title>Help</title><p id=helptext>Returns within 30 days.</p>"
 
 
@@ -303,13 +308,15 @@ POPUP_172 = pytest.mark.xfail(strict=True, reason="woqsi/ops#172: open in 0.1.0 
                               "turns this red until the mark is removed")
 
 
-@pytest.mark.parametrize("mode", [pytest.param("link", marks=POPUP_172), "script"])
+@pytest.mark.parametrize("mode", [pytest.param(m, marks=POPUP_172) if m in ("link", "noreferrer", "script-noopener") else m
+                                  for m in ("link", "noreferrer", "script-noopener", "opener", "script")])
 @pytest.mark.parametrize("cond", ["default", "ci"])
 def test_011_11_a_playwright_agent_gets_its_popup(tmp_path, popup_tape, mode, cond):
     """[wrong verdict, pre-existing in 0.1.0: woqsi/ops#172] A Playwright agent attached with connect_over_cdp clicks a
-    link or button that opens a popup. Under plain Chrome it gets the popup. Under `trumanflow run` 0.1.0 and the
-    0.1.1 candidate, a target=_blank link's popup never reaches it (expect_popup times out, 5 of 5 runs), so the run
-    says DIVERGED, MISSED GET /help, for an agent that did the recorded step; a window.open from a click passes. Cause, isolated on plain Chrome against a live site: a second CDP client sending
+    link or button that opens a popup. Under plain Chrome it gets the popup at once. Under `trumanflow run` 0.1.0 and
+    the 0.1.1 candidate, a popup with no opener (target=_blank, rel=noreferrer, window.open with noopener) starts
+    about 30 s late, so a 10 s expect_popup times out and the run says DIVERGED, MISSED GET /help, for an agent that
+    did the recorded step. A popup with an opener (rel=opener, plain window.open) passes. Cause, isolated on plain Chrome against a live site: a second CDP client sending
     Network.enable to the new target while it still waits for the debugger (BrowserReplay._setup does, before
     Runtime.runIfWaitingForDebugger)."""
     pytest.importorskip("playwright")
