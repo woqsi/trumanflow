@@ -268,3 +268,57 @@ def test_011_10_a_replay_window_that_changes_the_page_diverges(tmp_path, vp_tape
     assert agent is not None and agent["bp"] != seen["bp"], (seen, agent)
     assert r.returncode == 1 and d["verdict"] != "matched", f"exit {r.returncode}: {d and d.get('first_divergence')}"
     assert d["first_divergence"]["kind"] in ("off-script", "values", "missed"), d["first_divergence"]
+
+
+# ---- a popup a Playwright agent opens (woqsi/ops#172) ---------------------------------------------------------
+POPUP_ORIGIN = "http://popup.test"
+POPUP_HOME = ('<!doctype html><title>Shop</title><a id=help href=/help target=_blank>Help</a>'
+              '<button id=helpjs onclick="window.open(\'/help\')">Help (script)</button>')
+POPUP_HELP = "<!doctype html><title>Help</title><p id=helptext>Returns within 30 days.</p>"
+
+
+def _har_entry(path: str, body: str) -> dict:
+    return {"startedDateTime": "2026-12-15T00:00:00.000Z", "time": 1, "cache": {},
+            "timings": {"send": 0, "wait": 1, "receive": 0},
+            "request": {"method": "GET", "url": POPUP_ORIGIN + path, "httpVersion": "HTTP/1.1", "headers": [],
+                        "queryString": [], "cookies": [], "headersSize": -1, "bodySize": 0},
+            "response": {"status": 200, "statusText": "OK", "httpVersion": "HTTP/1.1", "cookies": [], "redirectURL": "",
+                         "headers": [{"name": "Content-Type", "value": "text/html; charset=utf-8"}],
+                         "content": {"size": len(body), "mimeType": "text/html; charset=utf-8", "text": body},
+                         "headersSize": -1, "bodySize": len(body)}}
+
+
+@pytest.fixture
+def popup_tape(tmp_path):
+    har = tmp_path / "flow.har"
+    har.write_text(json.dumps({"log": {"version": "1.2", "creator": {"name": "qa", "version": "0"},
+                                       "entries": [_har_entry("/", POPUP_HOME), _har_entry("/help", POPUP_HELP)]}}))
+    tape, key = tmp_path / "tape", tmp_path / "tape.key"
+    r = tf("redact", "--key-file", key, har, tape, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    return tape, key
+
+
+POPUP_172 = pytest.mark.xfail(strict=True, reason="woqsi/ops#172: open in 0.1.0 and the 0.1.1 candidate; strict, so a fix "
+                              "turns this red until the mark is removed")
+
+
+@pytest.mark.parametrize("mode", [pytest.param("link", marks=POPUP_172), "script"])
+@pytest.mark.parametrize("cond", ["default", "ci"])
+def test_011_11_a_playwright_agent_gets_its_popup(tmp_path, popup_tape, mode, cond):
+    """[wrong verdict, pre-existing in 0.1.0: woqsi/ops#172] A Playwright agent attached with connect_over_cdp clicks a
+    link or button that opens a popup. Under plain Chrome it gets the popup. Under `trumanflow run` 0.1.0 and the
+    0.1.1 candidate, a target=_blank link's popup never reaches it (expect_popup times out, 5 of 5 runs), so the run
+    says DIVERGED, MISSED GET /help, for an agent that did the recorded step; a window.open from a click passes. Cause, isolated on plain Chrome against a live site: a second CDP client sending
+    Network.enable to the new target while it still waits for the debugger (BrowserReplay._setup does, before
+    Runtime.runIfWaitingForDebugger)."""
+    pytest.importorskip("playwright")
+    tape, key = popup_tape
+    out, report = tmp_path / "seen.json", tmp_path / "r.json"
+    r = tf("run", tape, "--key-file", key, "--start-url", POPUP_ORIGIN + "/", "--timeout", "120",
+           "--fail-on", "missed,off-script", "--report", report, "--",
+           *agent_cmd("pw_popup_agent.py", mode, str(out)), timeout=300, **CONDITIONS[cond])
+    seen = json.loads(out.read_text()) if out.exists() else {}
+    d = json.loads(report.read_text()) if report.exists() else {}
+    assert seen.get("popup") == "Returns within 30 days.", f"{mode}/{cond}: {seen}\n{r.stdout[-1500:]}"
+    assert r.returncode == 0 and d.get("verdict") == "matched", (r.returncode, d.get("first_divergence"))
