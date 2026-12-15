@@ -25,7 +25,8 @@ def pages(port: int) -> dict:
         '<p><a id=row1 href=/row/1 target=_blank>row 1</a> <a id=row2 href=/row/2 target=_blank rel=noreferrer>row 2'
         "</a> <button id=row3 onclick=\"window.open('/row/3', '_blank', 'noopener')\">row 3</button></p>"
         '<p><a id=bye href=/bye target=_blank>closes itself</a> <a id=nest href=/nest/1 target=_blank>nested</a> '
-        '<a id=frames href=/frames target=_blank>frames</a></p>')
+        '<a id=frames href=/frames target=_blank>frames</a> '
+        '<a id=frames-op href=/frames target=_blank rel=opener>frames (opener)</a></p>')
     return {
         "/": ("text/html", PAGE.format(t="Shop", b=home)),
         "/help": ("text/html", PAGE.format(t="Help", b="<p id=helptext>Returns within 30 days.</p>")),

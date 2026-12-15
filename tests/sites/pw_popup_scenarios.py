@@ -9,7 +9,8 @@ SCENARIO:
   row        three noopener popups in a row;
   selfclose  a noopener popup that closes itself, then another popup;
   nest       a noopener popup that opens a noopener popup;
-  frames     a noopener popup with a cross-site iframe that fetches, and a dedicated worker that fetches.
+  frames     a noopener popup with a cross-site iframe that fetches, and a dedicated worker that fetches;
+  frames-opener, frames-direct  the same page in a popup with an opener, or in the agent's own tab (controls).
 CDP URL: TRUMANFLOW_CDP_URL; the home page: TRUMANFLOW_START_URL. Writes {"steps": [{name, ok, ms, value|error}]}.
 """
 
@@ -76,9 +77,13 @@ with sync_playwright() as p:
             p2 = popup(p1, "#next")
             return [first, p2.locator("#helptext").inner_text(timeout=5_000)]
         step("#nest", nest)
-    elif scenario == "frames":
+    elif scenario in ("frames", "frames-opener", "frames-direct"):
         def frames():
-            pp = popup(page, "#frames")
+            if scenario == "frames-direct":
+                pp = page
+                pp.goto(os.environ["TRUMANFLOW_START_URL"].rstrip("/") + "/frames", timeout=15_000)
+            else:
+                pp = popup(page, "#frames" if scenario == "frames" else "#frames-op")
             pp.wait_for_function("document.getElementById('wres').textContent === 'worker ok'", timeout=WAIT)
             ftext = pp.frame_locator("#f").locator("#ftext")
             ftext.filter(has_text="frame ok").wait_for(timeout=WAIT)
